@@ -39,9 +39,17 @@ class PrediksiController extends Controller
     $forecastRows = collect();
     $modelName    = '-';
 
-    $idEval = DB::table('hasil_prediksi')
-        ->where('id_komoditas', $active)
-        ->max('id_evaluasi');
+    $idEval = DB::table('evaluasi_model as e')
+    ->where('e.id_komoditas', $active)
+    ->where('e.id_wilayah', self::WILAYAH_ID)
+    ->where('e.horizon', self::HORIZON)
+    ->where('e.status', 'berhasil')
+    ->whereExists(function ($q) {
+        $q->select(DB::raw(1))
+            ->from('hasil_prediksi as p')
+            ->whereColumn('p.id_evaluasi', 'e.id_evaluasi');
+    })
+    ->max('e.id_evaluasi');
 
     if ($idEval && $lastDate) {
         $forecastRows = DB::table('hasil_prediksi as h')
@@ -253,15 +261,15 @@ if (! isset(self::KOMODITAS[$komoditas])) {
         return $hasil;
     }
 
-    /** K01-K09 diasumsikan berurutan: model dulu, baru ST-1..ST-3. */
-    private function strategiDariKode(string $kode): ?string
-    {
-        if (! preg_match('/(\d+)/', $kode, $m)) {
-            return null;
-        }
-
-        return 'ST-' . ((((int) $m[1]) - 1) % 3 + 1);
+/** K01-K03 = ST-1, K04-K06 = ST-2, K07-K09 = ST-3 (urut per strategi, lalu model). */
+private function strategiDariKode(string $kode): ?string
+{
+    if (! preg_match('/(\d+)/', $kode, $m)) {
+        return null;
     }
+
+    return 'ST-' . (intdiv(((int) $m[1]) - 1, 3) + 1);
+}
 
     private function hargaMap(int $komoditas, string $dari, string $sampai): array
     {
