@@ -12,11 +12,15 @@ use Illuminate\Validation\Rule;
 
 class ModelController extends Controller
 {
-    // Horizon yang dipakai halaman prediksi pengguna. Sesuaikan.
+
     private const HORIZON_AKTIF = 30;
 
-    // Samakan dengan STATUS_SELESAI di train.py.
     private const STATUS_OK = 'berhasil';
+
+    private const WILAYAH = [
+        37 => 'Kota Surabaya',
+        32 => 'Kota Malang',
+    ];
 
     public function model(Request $request)
     {
@@ -37,6 +41,7 @@ class ModelController extends Controller
             ],
 
             'history' => $this->riwayat(),
+            'wilayahList' => self::WILAYAH,
         ]);
     }
 
@@ -44,7 +49,7 @@ class ModelController extends Controller
     {
         $validated = $request->validate([
             'komoditas' => ['required', 'integer', Rule::in([1, 2, 3])],
-            'wilayah' => ['required', 'integer', Rule::in([37])],
+            'wilayah' => ['required', 'integer', Rule::in(array_keys(self::WILAYAH))],
             'dari' => ['required', 'date_format:Y-m-d'],
             'sampai' => [
                 'required',
@@ -112,7 +117,7 @@ class ModelController extends Controller
             ->where('horizon', $horizon)
             ->whereNotNull('rmse_validasi')
             ->get()
-            ->groupBy('id_komoditas')
+            ->groupBy(fn ($r) => $r->id_komoditas . '-' . $r->id_wilayah)
             ->map(function ($grup) {
                 $terbaru = (string) $grup->max(
                     fn ($r) => (string) $r->tanggal_berakhir
@@ -133,6 +138,7 @@ class ModelController extends Controller
                 'mape' => $r->mape,
                 'r2' => $r->r2,
                 'trained' => $r->tanggal_evaluasi,
+                'region' => self::WILAYAH[$r->id_wilayah] ?? '-',
             ])
             ->values();
     }
@@ -145,6 +151,7 @@ class ModelController extends Controller
             ->through(fn ($r) => [
                 'model' => $r->modelPrediksi->nama_model ?? '-',
                 'commodity' => $r->komoditas->nama_komoditas ?? '-',
+                'region' => self::WILAYAH[$r->id_wilayah] ?? '-',
                 'horizon' => $r->horizon,
                 'trained' => $r->tanggal_evaluasi,
                 'period' => ($r->tanggal_mulai && $r->tanggal_berakhir)
