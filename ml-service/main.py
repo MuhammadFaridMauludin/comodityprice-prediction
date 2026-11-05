@@ -48,6 +48,8 @@ SCRIPTS = {
 # Cuaca hanya satu script
 WEATHER_SCRIPT = "cuacajawatimur.py"
 
+WILAYAH_VALID = (37, 32)
+
 app = FastAPI()
 
 # State terpisah, jadi scraping harga dan cuaca bisa jalan bersamaan
@@ -276,6 +278,12 @@ def mulai_training(
         raise HTTPException(
             status_code=422,
             detail="Horizon harus 1, 7, atau 30.",
+        )
+
+    if request.wilayah not in WILAYAH_VALID:
+        raise HTTPException(
+            status_code=422,
+            detail="Wilayah tidak dikenal.",
         )
 
     if not os.path.isfile(os.path.join(TRAINING_DIR, "train.py")):
