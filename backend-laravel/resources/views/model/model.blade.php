@@ -14,6 +14,7 @@
                             <div class="col-lg-7">
                                 <x-admin.table :columns="[
                                     'Komoditas',
+                                    'Wilayah',
                                     'Model',
                                     ['label' => 'RMSE', 'align' => 'right'],
                                     ['label' => 'MAPE', 'align' => 'right'],
@@ -23,6 +24,7 @@
                                     @forelse ($active as $m)
                                         <tr>
                                             <td>{{ $m['commodity'] }}</td>
+                                            <td>{{ $m['region'] }}</td>
                                             <td><span class="badge bg-primary-lt">{{ $m['model'] }}</span></td>
                                             <td class="text-end">{{ number_format($m['rmse'], 1, ',', '.') }}</td>
                                             <td class="text-end">{{ number_format($m['mape'], 2, ',', '.') }}%</td>
@@ -33,7 +35,7 @@
                                         </tr>
                                     @empty
                                         <tr>
-                                            <td colspan="6" class="text-center text-secondary py-3">
+                                            <td colspan="7" class="text-center text-secondary py-3">
                                                 Belum ada model aktif untuk horizon {{ $horizonAktif }} hari.
                                             </td>
                                         </tr>
@@ -113,7 +115,9 @@
                                     <div class="mb-3">
                                         <label class="form-label">Wilayah Target Harga</label>
                                         <select class="form-select" name="wilayah" required>
-                                            <option value="37">Kota Surabaya</option>
+                                            @foreach ($wilayahList as $id => $nama)
+                                                <option value="{{ $id }}">{{ $nama }}</option>
+                                            @endforeach
                                         </select>
                                     </div>
                                     <div class="mb-3">
@@ -165,6 +169,7 @@
                             'No',
                             'Nama Model',
                             'Komoditas',
+                            'Wilayah',
                             'Horizon',
                             'Tanggal Train',
                             'Dataset (periode)',
@@ -179,6 +184,7 @@
                                     <td>{{ $history->firstItem() + $loop->index }}</td>
                                     <td class="fw-bold">{{ $row['model'] }}</td>
                                     <td>{{ $row['commodity'] }}</td>
+                                    <td>{{ $row['region'] }}</td>
                                     <td>{{ $row['horizon'] ? $row['horizon'] . ' hari' : '-' }}</td>
                                     <td>{{ $row['trained']?->translatedFormat('d M Y') ?? '-' }}</td>
                                     <td class="text-secondary">{{ $row['period'] }}</td>
@@ -194,7 +200,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="11" class="text-center text-secondary py-3">
+                                    <td colspan="12" class="text-center text-secondary py-3">
                                         Belum ada riwayat training.
                                     </td>
                                 </tr>
