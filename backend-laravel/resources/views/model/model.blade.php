@@ -351,9 +351,18 @@
                         Object.values(payload.errors).flat().join(' ') :
                         '';
 
+                    let detail = payload.detail;
+                    if (Array.isArray(detail)) {
+                        detail = detail
+                            .map(e => `${(e.loc || []).slice(1).join('.')}: ${e.msg}`)
+                            .join('; ');
+                    } else if (detail && typeof detail === 'object') {
+                        detail = JSON.stringify(detail);
+                    }
+
                     throw new Error(
                         validationErrors ||
-                        payload.detail ||
+                        detail ||
                         payload.message ||
                         `Request gagal (${response.status}).`
                     );
