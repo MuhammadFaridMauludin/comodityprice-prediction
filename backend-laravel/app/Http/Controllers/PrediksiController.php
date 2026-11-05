@@ -24,6 +24,7 @@ class PrediksiController extends Controller
 
     // Aktual: 8 data harga terakhir
     $aktual = Harga::where('id_komoditas', $active)
+        ->where('id_wilayah', self::WILAYAH_ID)
         ->orderByDesc('tanggal')
         ->limit(8)
         ->get(['tanggal', 'harga'])
@@ -106,6 +107,10 @@ class PrediksiController extends Controller
     ]);
 }
     private const WILAYAH_ID = 37;
+    private const WILAYAH = [
+    37 => 'Kota Surabaya',
+    32 => 'Kota Malang',
+];
     private const HORIZON = 30;
 
     private const PILIHAN_HORIZON = [1, 7, 14, 30];
@@ -132,25 +137,29 @@ class PrediksiController extends Controller
 
     public function prediksi(Request $request)
     {
-        $komoditas = (int) $request->query('komoditas', 0);
-
-if (! isset(self::KOMODITAS[$komoditas])) {
-    $komoditas = (int) DB::table('evaluasi_model as e')
-        ->where('e.id_wilayah', self::WILAYAH_ID)
-        ->where('e.horizon', self::HORIZON)
-        ->where('e.status', 'berhasil')
-        ->whereExists(function ($q) {
-            $q->select(DB::raw(1))
-                ->from('hasil_prediksi as p')
-                ->whereColumn('p.id_evaluasi', 'e.id_evaluasi');
-        })
-        ->orderByDesc('e.id_evaluasi')
-        ->value('e.id_komoditas');
+    $wilayah = (int) $request->query('wilayah', self::WILAYAH_ID);
+    if (! isset(self::WILAYAH[$wilayah])) {
+        $wilayah = self::WILAYAH_ID;
+    }
+    $komoditas = (int) $request->query('komoditas', 0);
 
     if (! isset(self::KOMODITAS[$komoditas])) {
-        $komoditas = 1;
+        $komoditas = (int) DB::table('evaluasi_model as e')
+            ->where('e.id_wilayah', $wilayah)
+            ->where('e.horizon', self::HORIZON)
+            ->where('e.status', 'berhasil')
+            ->whereExists(function ($q) {
+                $q->select(DB::raw(1))
+                    ->from('hasil_prediksi as p')
+                    ->whereColumn('p.id_evaluasi', 'e.id_evaluasi');
+            })
+            ->orderByDesc('e.id_evaluasi')
+            ->value('e.id_komoditas');
+
+        if (! isset(self::KOMODITAS[$komoditas])) {
+            $komoditas = 1;
+        }
     }
-}
 
         $tab        = $request->query('tab') === 'forecast' ? 'forecast' : 'backtest';
         $difilter   = $request->has('f');
@@ -171,7 +180,7 @@ if (! isset(self::KOMODITAS[$komoditas])) {
             $horizon = self::HORIZON;
         }
 
-        $runs = $this->pilihRun($komoditas, $modelDipilih, $strategi);
+        $runs = $this->pilihRun($komoditas, $wilayah, $modelDipilih, $strategi);
 
         $data = [
             'grafik'   => null,
@@ -184,11 +193,11 @@ if (! isset(self::KOMODITAS[$komoditas])) {
 
                 if ($runs) {
             $data = $tab === 'backtest'
-                ? $this->dataBacktest($request, $komoditas, $runs, $tampilNaive, $horizon)
-                : $this->dataForecast($komoditas, $runs, $tampilNaive, $horizon);
+                ? $this->dataBacktest($request, $komoditas, $wilayah, $runs, $tampilNaive, $horizon)
+                : $this->dataForecast($komoditas, $wilayah, $runs, $tampilNaive, $horizon);
 
             if ($request->boolean('unduh') && $data['baris']) {
-                return $this->unduhCsv($komoditas, $tab, $data['kolom'], $data['baris']);
+                return $this->unduhCsv($komoditas, $wilayah, $tab, $data['kolom'], $data['baris']);
             }
         }
 
@@ -204,6 +213,8 @@ if (! isset(self::KOMODITAS[$komoditas])) {
             'pilihanHorizon'  => self::PILIHAN_HORIZON,
             'runs'            => $runs,
             'warna'           => self::WARNA,
+            'wilayah'       => $wilayah,
+            'daftarWilayah' => self::WILAYAH,
         ]));
     }
 
@@ -212,7 +223,7 @@ if (! isset(self::KOMODITAS[$komoditas])) {
      * punya baris di hasil_prediksi, pada data terbaru (tanggal_berakhir
      * terbaru), lalu RMSE validasi terendah.
      */
-    private function pilihRun(int $komoditas, array $namaModel, ?string $strategi): array
+    private function pilihRun(int $komoditas, int $wilayah, array $namaModel, ?string $strategi): array
     {
         if (! $namaModel) {
             return [];
@@ -221,7 +232,7 @@ if (! isset(self::KOMODITAS[$komoditas])) {
         $kandidat = DB::table('evaluasi_model as e')
             ->join('model as m', 'm.id_model', '=', 'e.id_model')
             ->where('e.id_komoditas', $komoditas)
-            ->where('e.id_wilayah', self::WILAYAH_ID)
+            ->where('e.id_wilayah', $wilayah)
             ->where('e.horizon', self::HORIZON)
             ->where('e.status', 'berhasil')
             ->whereNotNull('e.rmse_validasi')
@@ -271,11 +282,11 @@ private function strategiDariKode(string $kode): ?string
     return 'ST-' . (intdiv(((int) $m[1]) - 1, 3) + 1);
 }
 
-    private function hargaMap(int $komoditas, string $dari, string $sampai): array
+    private function hargaMap(int $komoditas, int $wilayah, string $dari, string $sampai): array
     {
         return DB::table('data_harga')
             ->where('id_komoditas', $komoditas)
-            ->where('id_wilayah', self::WILAYAH_ID)
+            ->where('id_wilayah', $wilayah)
             ->whereBetween(DB::raw('DATE(tanggal)'), [$dari, $sampai])
             ->selectRaw('DATE(tanggal) as tgl, harga')
             ->pluck('harga', 'tgl')
@@ -318,7 +329,7 @@ private function strategiDariKode(string $kode): ?string
         ];
     }
 
-    private function dataBacktest(Request $request, int $komoditas, array $runs, bool $tampilNaive, int $horizon): array
+    private function dataBacktest(Request $request, int $komoditas, int $wilayah, array $runs, bool $tampilNaive, int $horizon): array
     {
         $kosong = ['grafik' => null, 'kolom' => [], 'baris' => [], 'akurasi' => [], 'opsiAwal' => [], 'awal' => null];
 
@@ -349,15 +360,15 @@ private function strategiDariKode(string $kode): ?string
             $barisAwal[$nama] = [];
 
             $rows = DB::table('hasil_prediksi as p')
-                ->join('data_harga as h', function ($j) use ($komoditas) {
+                ->join('data_harga as h', function ($j) use ($komoditas, $wilayah) {
                     $j->on('h.tanggal', '=', 'p.tanggal_prediksi')
                         ->where('h.id_komoditas', '=', $komoditas)
-                        ->where('h.id_wilayah', '=', self::WILAYAH_ID);
+                        ->where('h.id_wilayah', '=', $wilayah);
                 })
-                ->join('data_harga as h0', function ($j) use ($komoditas) {
+                ->join('data_harga as h0', function ($j) use ($komoditas, $wilayah) {
                     $j->on('h0.tanggal', '=', 'p.tanggal_awal')
                         ->where('h0.id_komoditas', '=', $komoditas)
-                        ->where('h0.id_wilayah', '=', self::WILAYAH_ID);
+                        ->where('h0.id_wilayah', '=', $wilayah);
                 })
                 ->where('p.id_evaluasi', $run->id_evaluasi)
                 ->where('p.jenis', 'backtest')
@@ -420,7 +431,7 @@ private function strategiDariKode(string $kode): ?string
         }
         $semua = array_merge($riwayat, $keDepan);
 
-        $aktual = $this->hargaMap($komoditas, $semua[0], end($semua));
+        $aktual = $this->hargaMap($komoditas, $wilayah, $semua[0], end($semua));
         $h0     = $aktual[$awal] ?? $hargaAwal;
 
         $series = [['name' => 'Aktual', 'data' => array_map(fn ($t) => $aktual[$t] ?? null, $semua)]];
@@ -488,7 +499,7 @@ private function strategiDariKode(string $kode): ?string
         ];
     }
 
-    private function dataForecast(int $komoditas, array $runs, bool $tampilNaive, int $horizon): array
+    private function dataForecast(int $komoditas, int $wilayah, array $runs, bool $tampilNaive, int $horizon): array
     {
         $kosong = ['grafik' => null, 'kolom' => [], 'baris' => [], 'akurasi' => [], 'opsiAwal' => [], 'awal' => null];
 
@@ -531,7 +542,7 @@ private function strategiDariKode(string $kode): ?string
         $tanggalForecast = array_slice($tanggalForecast, 0, $horizon);
 
         $semua  = array_merge($riwayat, $tanggalForecast);
-        $aktual = $this->hargaMap($komoditas, $riwayat[0], $awal);
+        $aktual = $this->hargaMap($komoditas, $wilayah, $riwayat[0], $awal);
         $h0     = $aktual[$awal] ?? null;
 
         $series = [['name' => 'Aktual', 'data' => array_map(fn ($t) => $aktual[$t] ?? null, $semua)]];
@@ -586,9 +597,9 @@ private function strategiDariKode(string $kode): ?string
         ];
     }
 
-    private function unduhCsv(int $komoditas, string $tab, array $kolom, array $baris)
+    private function unduhCsv(int $komoditas, int $wilayah, string $tab, array $kolom, array $baris)
     {
-        $nama = sprintf('prediksi-%s-k%d-%s.csv', $tab, $komoditas, now()->format('Ymd-His'));
+        $nama = sprintf('prediksi-%s-k%d-w%d-%s.csv', $tab, $komoditas, $wilayah, now()->format('Ymd-His'));
 
         return response()->streamDownload(function () use ($kolom, $baris) {
             $out = fopen('php://output', 'w');

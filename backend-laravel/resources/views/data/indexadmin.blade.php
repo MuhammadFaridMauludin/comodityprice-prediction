@@ -39,7 +39,7 @@
                             @if ($type === 'harga')
                                 {{-- Kolom Khusus Data Harga --}}
                                 <td>{{ $row->komoditas?->nama_komoditas ?? '-' }}</td>
-                                <td>{{ $row->wilayah?->nama_wilayah ?? '-' }}</td>
+                                <td>{{ $row->wilayah?->nama_lengkap ?? '-' }}</td>
                                 <td class="text-end">Rp {{ number_format($row->harga, 0, ',', '.') }}</td>
                             @else
                                 {{-- Kolom Khusus Data Cuaca --}}
