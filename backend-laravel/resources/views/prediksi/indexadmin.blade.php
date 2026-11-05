@@ -35,7 +35,15 @@
                                 @endforeach
                             </select>
                         </div>
-
+                        <div class="col-md-2">
+                            <label class="form-label">Wilayah</label>
+                            <select name="wilayah" class="form-select">
+                                @foreach ($daftarWilayah as $id => $nama)
+                                    <option value="{{ $id }}" {{ $wilayah === $id ? 'selected' : '' }}>
+                                        {{ $nama }}</option>
+                                @endforeach
+                            </select>
+                        </div>
                         <div class="col-md-3">
                             <label class="form-label">Model</label>
                             <div class="py-2">
@@ -71,6 +79,15 @@
                                 </select>
                             </div>
                         @endif
+                        {{-- <div class="col-md-2">
+                            <label class="form-label">Epoch</label>
+                            <select name="epoch" class="form-select">
+                                @foreach ($pilihanEpoch as $e)
+                                    <option value="{{ $e }}" {{ $epoch === $e ? 'selected' : '' }}>
+                                        {{ $e }}</option>
+                                @endforeach
+                            </select>
+                        </div> --}}
 
                         {{-- <div class="col-md-2">
                             <label class="form-check py-2 mb-0">
