@@ -1,6 +1,7 @@
 import os
+import sys
 import time
-from datetime import timedelta
+from datetime import date, timedelta
 
 import mysql.connector
 import pandas as pd
@@ -15,9 +16,11 @@ URL = "https://siskaperbapo.jatimprov.go.id/harga-komoditas"
 
 NAMA_KOMODITAS = "Cabe Rawit Merah"
 ID_KOMODITAS = 1
-ID_WILAYAH = 37
-NAMA_WILAYAH = "Kota Surabaya"
-
+WILAYAH = {
+    37: "Kota Surabaya",
+    32: "Kota Malang",
+}
+ID_PER_DAERAH = {nama: id_w for id_w, nama in WILAYAH.items()}
 TANGGAL_AWAL_DATA = "2022-01-01"
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -89,7 +92,7 @@ def scraping_harga():
     jumlah_request = 0
     jumlah_error = 0
 
-    print(f"\nScraping harga {NAMA_KOMODITAS} untuk {NAMA_WILAYAH}")
+    print(f"\nScraping harga {NAMA_KOMODITAS} untuk {', '.join(WILAYAH.values())}")
     print(f"Periode: {TANGGAL_MULAI} sampai {TANGGAL_AKHIR}\n")
 
     batas_awal = TANGGAL_MULAI.strftime("%Y-%m-%d")
@@ -141,7 +144,7 @@ def scraping_harga():
                     daerah = nama
                     continue
 
-                if "Pasar" in nama and daerah == NAMA_WILAYAH:
+                if "Pasar" in nama and daerah in WILAYAH.values():
                     for tanggal, harga in zip(header, cells[2:]):
                         harga_bersih = (
                             harga.replace(".", "").replace("-", "").strip()
@@ -182,21 +185,17 @@ def scraping_harga():
 # PEMBERSIHAN DATA
 def bersihkan_data(semua_data):
     if not semua_data:
-        return pd.DataFrame(columns=["tanggal", "harga"])
+        return pd.DataFrame(columns=["tanggal", "daerah", "harga"])
 
     df = pd.DataFrame(semua_data)
-
-    # Hindari data pasar yang sama tercatat berulang
     df = df.drop_duplicates(subset=["tanggal", "daerah", "pasar"])
 
-    # Satu harga rata-rata per tanggal untuk Surabaya
-    df = df.groupby("tanggal", as_index=False)["harga"].mean()
+    # Satu harga rata-rata per tanggal PER DAERAH
+    df = df.groupby(["tanggal", "daerah"], as_index=False)["harga"].mean()
 
     df["harga"] = df["harga"].round(0).astype(int)
     df["tanggal"] = pd.to_datetime(df["tanggal"]).dt.date
-
     return df
-
 
 # SIMPAN KE MYSQL
 def simpan_ke_database(df):
@@ -213,9 +212,9 @@ def simpan_ke_database(df):
     """
 
     data_insert = [
-        (ID_KOMODITAS, ID_WILAYAH, baris.tanggal, baris.harga)
-        for baris in df.itertuples(index=False)
-    ]
+    (ID_KOMODITAS, ID_PER_DAERAH[b.daerah], b.tanggal, b.harga)
+    for b in df.itertuples(index=False)
+]
 
     cursor = mydb.cursor()
     try:
@@ -233,7 +232,6 @@ def simpan_ke_database(df):
     finally:
         cursor.close()
 
-
 # PROGRAM UTAMA
 mulai = time.time()
 status = "sukses"
@@ -250,12 +248,31 @@ try:
         database=os.getenv("DB_NAME"),
     )
 
-    TANGGAL_MULAI, TANGGAL_AKHIR = tentukan_rentang(
-        mydb, ID_KOMODITAS, ID_WILAYAH, TANGGAL_AWAL_DATA
-    )
+    if len(sys.argv) == 3:
+        # Mode backfill manual: python bawangmerah.py 2023-04-15 2023-04-25
+        TANGGAL_MULAI = date.fromisoformat(sys.argv[1])
+        TANGGAL_AKHIR = date.fromisoformat(sys.argv[2])
+    else:
+        # Tentukan rentang per wilayah, lalu ambil rentang yang mencakup semuanya
+        rentang_list = [
+            tentukan_rentang(mydb, ID_KOMODITAS, id_w, TANGGAL_AWAL_DATA)
+            for id_w in WILAYAH
+        ]
+        rentang_list = [
+            r for r in rentang_list
+            if r is not None and r[0] is not None and r[1] is not None
+        ]
+
+        if rentang_list:
+            TANGGAL_MULAI = min(r[0] for r in rentang_list)
+            TANGGAL_AKHIR = max(r[1] for r in rentang_list)
+        else:
+            TANGGAL_MULAI = TANGGAL_AKHIR = None
+
+    nama_wilayah = ", ".join(WILAYAH.values())
 
     if TANGGAL_MULAI is None or TANGGAL_AKHIR is None:
-        pesan = f"{NAMA_KOMODITAS}: data sudah terbaru (up-to-date)"
+        pesan = f"{NAMA_KOMODITAS} ({nama_wilayah}): data sudah terbaru (up-to-date)"
     else:
         rentang = f"{TANGGAL_MULAI} s.d. {TANGGAL_AKHIR}"
 
@@ -264,26 +281,33 @@ try:
 
         print("\nContoh data hasil pembersihan:")
         print(df_harga.head(10))
-        print(f"\nTotal tanggal unik: {len(df_harga)}")
+        print(f"\nTotal baris (tanggal x daerah): {len(df_harga)}")
 
         jumlah_disimpan = simpan_ke_database(df_harga)
 
         if jumlah_request > 0 and jumlah_error == jumlah_request:
             status = "gagal"
             pesan = (
-                f"{NAMA_KOMODITAS}: semua {jumlah_request} request gagal ({rentang})"
+                f"{NAMA_KOMODITAS} ({nama_wilayah}): "
+                f"semua {jumlah_request} request gagal ({rentang})"
             )
         elif df_harga.empty:
             status = "peringatan"
-            pesan = f"{NAMA_KOMODITAS}: tidak ada data harga untuk {rentang}"
+            pesan = (
+                f"{NAMA_KOMODITAS} ({nama_wilayah}): "
+                f"tidak ada data harga untuk {rentang}"
+            )
         elif jumlah_error > 0:
             status = "peringatan"
             pesan = (
-                f"{NAMA_KOMODITAS}: {jumlah_disimpan} data harga tersimpan ({rentang}), "
-                f"{jumlah_error} dari {jumlah_request} request gagal"
+                f"{NAMA_KOMODITAS} ({nama_wilayah}): {jumlah_disimpan} data harga "
+                f"tersimpan ({rentang}), {jumlah_error} dari {jumlah_request} request gagal"
             )
         else:
-            pesan = f"{NAMA_KOMODITAS}: {jumlah_disimpan} data harga tersimpan ({rentang})"
+            pesan = (
+                f"{NAMA_KOMODITAS} ({nama_wilayah}): "
+                f"{jumlah_disimpan} data harga tersimpan ({rentang})"
+            )
 
 except Exception as error:
     status = "gagal"
