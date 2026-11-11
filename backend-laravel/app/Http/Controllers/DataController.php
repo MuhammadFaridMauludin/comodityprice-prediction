@@ -39,8 +39,15 @@ class DataController extends Controller
         //pilihan dropdown
         $selects = [
             'komoditas' => Komoditas::pluck('nama_komoditas', 'id_komoditas'),
-            'wilayah'   => Wilayah::pluck('nama_wilayah', 'id_wilayah'),
-        ];
+            'wilayah'   => Wilayah::whereIn(
+            'id_wilayah',
+            Harga::select('id_wilayah')->distinct()
+        )
+        ->orderBy('nama_wilayah')
+        ->orderBy('jenis_wilayah')
+        ->get()
+        ->pluck('nama_lengkap', 'id_wilayah'),
+];
 
         $terakhir = Harga::max('tanggal');
 

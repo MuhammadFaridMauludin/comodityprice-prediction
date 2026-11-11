@@ -26,5 +26,5 @@
         </a>
     </div>
     {{-- <a href="{{ route('notif') }}" class="icon-btn" aria-label="Notifikasi"><x-icon name="bell" :size="18" /></a> --}}
-    </div>
+    {{-- </div> --}}
 </aside>

@@ -342,4 +342,29 @@ a.pager__btn:hover { background: #fff; }
     .insight { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; }
     .insight__chart, .insight .notes { grid-column: 1 / -1; }
     .insight__chart .chart__canvas { height: 340px; }
+
+    .sidebar__login-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    width: 100%;
+    padding: 0.65rem 1rem;
+    border-radius: 0.5rem;
+    background: var(--primary, #2563eb);
+    color: #fff;
+    font-weight: 600;
+    font-size: 0.9rem;
+    text-decoration: none;
+    transition: background 0.2s ease, transform 0.1s ease;
+}
+
+.sidebar__login-btn:hover {
+    background: var(--primary-dark, #1d4ed8);
+    color: #fff;
+}
+
+.sidebar__login-btn:active {
+    transform: scale(0.98);
+}
 }

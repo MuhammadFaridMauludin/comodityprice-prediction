@@ -12,7 +12,7 @@ use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
-Route::get('/prediksi', [PrediksiController::class, 'index'])->name('prediksi');
+Route::get('/prediksiuser', [PrediksiController::class, 'index'])->name('prediksiuser');
 Route::get('/historis', [DataController::class, 'index'])->name('historis');
 Route::get('/evaluasi', [EvaluasiController::class, 'index'])->name('evaluasi');
 Route::get('/wawasan', [WawasanController::class, 'index'])->name('wawasan');
