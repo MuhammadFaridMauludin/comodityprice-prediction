@@ -137,3 +137,22 @@ def aggregate_weather(id_komoditas, dari, sampai):
 
     finally:
         conn.close()
+
+
+# if __name__ == "__main__":
+#     import argparse
+#     from datetime import date
+
+#     p = argparse.ArgumentParser(
+#         description="Agregasi data_cuaca ke data_cuacaharian."
+#     )
+#     p.add_argument(
+#         "--komoditas", type=int, nargs="+", default=[1, 2, 3],
+#         help="Satu atau lebih ID komoditas. Default: 1 2 3.",
+#     )
+#     p.add_argument("--dari", default="2022-01-01")
+#     p.add_argument("--sampai", default=date.today().isoformat())
+#     a = p.parse_args()
+
+#     for k in a.komoditas:
+#         aggregate_weather(k, a.dari, a.sampai)
