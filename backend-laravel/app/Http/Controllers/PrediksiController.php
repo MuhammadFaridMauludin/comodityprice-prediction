@@ -10,102 +10,123 @@ use App\Models\Komoditas;
 
 class PrediksiController extends Controller
 {
-  public function index(Request $request)
-{
+public function index(Request $request)
+    {
+        $komoditas = Komoditas::orderBy('id_komoditas')->pluck('nama_komoditas', 'id_komoditas');
+        abort_if($komoditas->isEmpty(), 404);
 
-    $komoditas = Komoditas::orderBy('id_komoditas')->pluck('nama_komoditas', 'id_komoditas');
-    abort_if($komoditas->isEmpty(), 404);
+        // Komoditas aktif: ?komoditas=ID, kalau tidak valid pakai yang pertama
+        $active = (int) $request->query('komoditas');
+        if (! $komoditas->has($active)) {
+            $active = $komoditas->keys()->first();
+        }
 
-    // Komoditas aktif: ?komoditas=ID, kalau tidak valid pakai yang pertama
-    $active = (int) $request->query('komoditas');
-    if (! $komoditas->has($active)) {
-        $active = $komoditas->keys()->first();
+        // Aktual: 30 data harga terakhir
+        $aktual = Harga::where('id_komoditas', $active)
+            ->where('id_wilayah', self::WILAYAH_ID)
+            ->orderByDesc('tanggal')
+            ->limit(30)
+            ->get(['tanggal', 'harga'])
+            ->reverse()
+            ->values();
+
+        $actualDates  = $aktual->map(fn ($r) => Carbon::parse($r->tanggal)->startOfDay());
+        $actualValues = $aktual->map(fn ($r) => (int) $r->harga)->all();
+        $lastDate     = $actualDates->last();
+        $lastActual   = end($actualValues) ?: 0;
+
+        $forecastRows = collect();
+        $modelName    = '-';
+        $insightText  = null;
+        $firstRow = $forecastRows->first();
+        if ($firstRow) {
+            $modelName   = $firstRow->nama_model ?? '-';
+            $insightText = $firstRow->teks_insight;
+        }
+        $idEval = DB::table('evaluasi_model as e')
+        ->where('e.id_komoditas', $active)
+        ->where('e.id_wilayah', self::WILAYAH_ID)
+        ->where('e.horizon', self::HORIZON)
+        ->where('e.status', 'berhasil')
+        ->whereExists(function ($q) {
+            $q->select(DB::raw(1))
+                ->from('hasil_prediksi as p')
+                ->whereColumn('p.id_evaluasi', 'e.id_evaluasi');
+        })
+        ->max('e.id_evaluasi');
+
+        if ($idEval && $lastDate) {
+            $forecastRows = DB::table('hasil_prediksi as h')
+                ->join('model as m', 'm.id_model', '=', 'h.id_model')
+                ->where('h.id_komoditas', $active)
+                ->where('h.id_evaluasi', $idEval)
+                ->whereDate('h.tanggal_prediksi', '>', $lastDate->toDateString())
+                ->orderBy('h.tanggal_prediksi')
+                ->limit(self::HORIZON)
+                // TAMBAHAN: Masukkan 'h.teks_insight' ke dalam array get() di bawah ini
+                ->get(['h.tanggal_prediksi', 'h.harga_prediksi', 'm.nama_model', 'h.teks_insight']);
+
+            $firstRow = $forecastRows->first();
+            if ($firstRow) {
+                $modelName = $firstRow->nama_model ?? '-';
+                // TAMBAHAN: Coba ambil teks insight dari baris pertama prediksi (besok)
+                $insightText = $firstRow->teks_insight; 
+            }
+        }
+        // dd($active, $komoditas[$active], $idEval, $forecastRows->first());
+//         dd(
+//     $active,
+//     $idEval,
+//     $lastDate?->toDateString(),
+//     $forecastRows->map(fn ($r) => [
+//         $r->tanggal_prediksi,
+//         $r->teks_insight ? 'ADA' : 'null',
+//     ])->all()
+// );
+
+        $forecastDates  = $forecastRows->map(fn ($r) => Carbon::parse($r->tanggal_prediksi));
+        $forecastValues = $forecastRows->map(fn ($r) => (int) round($r->harga_prediksi))->all();
+
+        // Label grafik: tanggal aktual + tanggal prediksi
+        $labels = $actualDates->merge($forecastDates)
+            ->map(fn ($d) => $d->translatedFormat('d M'))
+            ->values()
+            ->all();
+
+        // Garis grafik: prediksi disambung dari titik aktual terakhir
+        $nForecast = count($forecastValues);
+        $actual    = array_merge($actualValues, array_fill(0, $nForecast, null));
+        $forecast  = $nForecast
+            ? array_merge(array_fill(0, max(0, count($actualValues) - 1), null), [$lastActual], $forecastValues)
+            : array_fill(0, count($actualValues), null);
+
+        // Tabel: persentase selisih harian
+        $rows = [];
+        $prev = $lastActual;
+        foreach ($forecastValues as $i => $price) {
+            $rows[] = [
+                'date'  => $forecastDates[$i]->translatedFormat('d M'),
+                'price' => $price,
+                'diff'  => $prev ? (($price - $prev) / $prev) * 100 : 0,
+            ];
+            $prev = $price;
+        }
+// dd(count($forecastValues), count($rows), count($labels));
+        return view('prediksi.index', [
+            'tabs'      => $komoditas->all(),   // [id_komoditas => nama]
+            'active'    => $active,
+            'name'      => $komoditas[$active],
+            'modelName' => $modelName,
+            'labels'    => $labels,
+            'datasets'  => [
+                ['label' => 'Aktual',   'values' => $actual,   'color' => '#1a5cff'],
+                ['label' => 'Prediksi', 'values' => $forecast, 'color' => '#22d3e6', 'dashed' => true],
+            ],
+            'rows'      => $rows,
+            // TAMBAHAN: Kirim variabel insight ke view prediksi.index
+            'insight'   => $insightText,
+        ]);
     }
-
-    // Aktual: 8 data harga terakhir
-    $aktual = Harga::where('id_komoditas', $active)
-        ->where('id_wilayah', self::WILAYAH_ID)
-        ->orderByDesc('tanggal')
-        ->limit(8)
-        ->get(['tanggal', 'harga'])
-        ->reverse()
-        ->values();
-
-    $actualDates  = $aktual->map(fn ($r) => Carbon::parse($r->tanggal)->startOfDay());
-    $actualValues = $aktual->map(fn ($r) => (int) $r->harga)->all();
-    $lastDate     = $actualDates->last();
-    $lastActual   = end($actualValues) ?: 0;
-
-    // Prediksi: run terbaru (id_evaluasi terbesar), 7 hari setelah data aktual terakhir
-    $forecastRows = collect();
-    $modelName    = '-';
-
-    $idEval = DB::table('evaluasi_model as e')
-    ->where('e.id_komoditas', $active)
-    ->where('e.id_wilayah', self::WILAYAH_ID)
-    ->where('e.horizon', self::HORIZON)
-    ->where('e.status', 'berhasil')
-    ->whereExists(function ($q) {
-        $q->select(DB::raw(1))
-            ->from('hasil_prediksi as p')
-            ->whereColumn('p.id_evaluasi', 'e.id_evaluasi');
-    })
-    ->max('e.id_evaluasi');
-
-    if ($idEval && $lastDate) {
-        $forecastRows = DB::table('hasil_prediksi as h')
-            ->join('model as m', 'm.id_model', '=', 'h.id_model')
-            ->where('h.id_komoditas', $active)
-            ->where('h.id_evaluasi', $idEval)
-            ->whereDate('h.tanggal_prediksi', '>', $lastDate->toDateString())
-            ->orderBy('h.tanggal_prediksi')
-            ->limit(self::HORIZON)
-            ->get(['h.tanggal_prediksi', 'h.harga_prediksi', 'm.nama_model']);
-
-        $modelName = $forecastRows->first()->nama_model ?? '-';
-    }
-
-    $forecastDates  = $forecastRows->map(fn ($r) => Carbon::parse($r->tanggal_prediksi));
-    $forecastValues = $forecastRows->map(fn ($r) => (int) round($r->harga_prediksi))->all();
-
-    // Label grafik: tanggal aktual + tanggal prediksi
-    $labels = $actualDates->merge($forecastDates)
-        ->map(fn ($d) => $d->translatedFormat('d M'))
-        ->values()
-        ->all();
-
-    // Garis grafik: prediksi disambung dari titik aktual terakhir
-    $nForecast = count($forecastValues);
-    $actual    = array_merge($actualValues, array_fill(0, $nForecast, null));
-    $forecast  = $nForecast
-        ? array_merge(array_fill(0, max(0, count($actualValues) - 1), null), [$lastActual], $forecastValues)
-        : array_fill(0, count($actualValues), null);
-
-    // Tabel: persentase selisih harian
-    $rows = [];
-    $prev = $lastActual;
-    foreach ($forecastValues as $i => $price) {
-        $rows[] = [
-            'date'  => $forecastDates[$i]->translatedFormat('d M'),
-            'price' => $price,
-            'diff'  => $prev ? (($price - $prev) / $prev) * 100 : 0,
-        ];
-        $prev = $price;
-    }
-
-    return view('prediksi.index', [
-        'tabs'      => $komoditas->all(),   // [id_komoditas => nama]
-        'active'    => $active,
-        'name'      => $komoditas[$active],
-        'modelName' => $modelName,
-        'labels'    => $labels,
-        'datasets'  => [
-            ['label' => 'Aktual',   'values' => $actual,   'color' => '#1a5cff'],
-            ['label' => 'Prediksi', 'values' => $forecast, 'color' => '#22d3e6', 'dashed' => true],
-        ],
-        'rows'      => $rows,
-    ]);
-}
     private const WILAYAH_ID = 37;
     private const WILAYAH = [
     37 => 'Kota Surabaya',

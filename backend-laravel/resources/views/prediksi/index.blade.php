@@ -9,6 +9,7 @@
 
     <x-tabs :items="$tabs" :active="$active" route="prediksiuser" param="komoditas" />
 
+    <x-insight-card :text="$insight" />
     <div class="pred">
         <x-line-chart :title="$name" subtitle="aktual vs prediksi · /kg" :labels="$labels" :datasets="$datasets"
             :legend="true" />
