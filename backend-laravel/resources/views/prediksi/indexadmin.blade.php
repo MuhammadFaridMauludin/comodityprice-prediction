@@ -8,7 +8,7 @@
     </style>
 
     @php
-        $rp = fn($v) => $v === null ? '-' : 'Rp ' . number_format($v, 0, ',', '.');
+        $rp = fn($v) => $v === null ? '-' : 'Rp ' . number_format(is_numeric($v) ? round($v / 100) * 100 : $v, 0, ',', '.');
         $angka = fn($v, $d = 0) => $v === null ? '-' : number_format($v, $d, ',', '.');
         $persen = fn($v) => $v === null ? '-' : number_format($v, 1, ',', '.') . '%';
         $kolomAkurasi = ['Model', 'RMSE', 'MAE', 'MAPE', 'R²']; //'RMSE naive', 'Dibanding naive'
@@ -118,17 +118,17 @@
                 </form>
             </x-admin.card>
 
-            {{-- Tab --}}
-            <ul class="nav nav-tabs mb-3">
+            {{-- Tab Pill ala Data Management --}}
+            <ul class="nav nav-pills mb-3">
+                <li class="nav-item">
+                    <a class="nav-link {{ $tab === 'forecast' ? 'active' : '' }}"
+                        href="{{ request()->fullUrlWithQuery(['tab' => 'forecast', 'unduh' => null, 'awal' => null]) }}">Prediksi ke
+                        depan</a>
+                </li>
                 <li class="nav-item">
                     <a class="nav-link {{ $tab === 'backtest' ? 'active' : '' }}"
                         href="{{ request()->fullUrlWithQuery(['tab' => 'backtest', 'unduh' => null]) }}">Backtest · aktual
                         vs prediksi</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link {{ $tab === 'forecast' ? 'active' : '' }}"
-                        href="{{ request()->fullUrlWithQuery(['tab' => 'forecast', 'unduh' => null]) }}">Prediksi ke
-                        depan</a>
                 </li>
             </ul>
 
@@ -255,13 +255,54 @@
         <script>
             document.addEventListener('DOMContentLoaded', function() {
                 const g = @json($grafik);
-                const angka = v => v == null ? '-' : Math.round(v).toLocaleString('id-ID');
+                const angka = v => v == null ? '-' : (Math.round(v / 100) * 100).toLocaleString('id-ID');
                 const rupiah = v => v == null ? '-' : 'Rp ' + angka(v);
+
+                const allVals = g.series
+                    .flatMap(s => s.data)
+                    .filter(v => v !== null && v !== undefined && !isNaN(v));
+
+                let yaxisConfig = {
+                    labels: {
+                        formatter: angka
+                    }
+                };
+
+                if (allVals.length > 0) {
+                    const minVal = Math.min(...allVals);
+                    const maxVal = Math.max(...allVals);
+                    const diff = maxVal - minVal;
+
+                    // Step kelipatan 100 rupiah agar setiap fluktuasi terlihat jelas
+                    let step = 100;
+                    if (diff > 5000) {
+                        step = 200;
+                    } else {
+                        step = 100;
+                    }
+
+                    let yMin = Math.floor(minVal / step) * step;
+                    let yMax = Math.ceil(maxVal / step) * step;
+                    if (yMin === yMax) {
+                        yMin -= step;
+                        yMax += step;
+                    }
+                    const ticks = Math.round((yMax - yMin) / step);
+
+                    yaxisConfig.min = yMin;
+                    yaxisConfig.max = yMax;
+                    yaxisConfig.stepSize = step;
+                    yaxisConfig.tickAmount = ticks;
+                    yaxisConfig.forceNiceScale = false;
+                } else {
+                    yaxisConfig.tickAmount = 6;
+                    yaxisConfig.forceNiceScale = true;
+                }
 
                 new ApexCharts(document.querySelector('#grafik-prediksi'), {
                     chart: {
                         type: 'line',
-                        height: 340,
+                        height: 550,
                         toolbar: {
                             show: false
                         },
@@ -274,7 +315,7 @@
                     stroke: {
                         width: g.lebar,
                         dashArray: g.putus,
-                        curve: 'straight'
+                        curve: 'smooth'
                     },
                     markers: {
                         size: 0,
@@ -297,13 +338,7 @@
                             hideOverlaps: true
                         }
                     },
-                    yaxis: {
-                        tickAmount: 5,
-                        forceNiceScale: true,
-                        labels: {
-                            formatter: angka
-                        }
-                    },
+                    yaxis: yaxisConfig,
                     tooltip: {
                         shared: true,
                         y: {

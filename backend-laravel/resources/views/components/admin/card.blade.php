@@ -1,4 +1,4 @@
-@props(['title' => null, 'flush' => false])
+@props(['title' => null, 'flush' => false, 'bodyClass' => ''])
 
 {{-- Kartu serba guna. Slot bernama (opsional): actions (tombol di kanan judul), footer. --}}
 <div {{ $attributes->class(['card']) }}>
@@ -11,7 +11,7 @@
         </div>
     @endif
 
-    <div @class(['card-body' => !$flush])>{{ $slot }}</div>
+    <div @class(['card-body' => !$flush, $bodyClass])>{{ $slot }}</div>
 
     @isset($footer)
         <div class="card-footer">{{ $footer }}</div>

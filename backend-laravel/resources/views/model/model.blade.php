@@ -43,16 +43,21 @@
                                 </x-admin.table>
                             </div>
                             <div class="col-lg-5">
-                                <h4>Keterangan</h4>
-                                <p class="text-secondary">
-                                    Model aktif adalah model yang dipakai untuk menghasilkan prediksi harga
-                                    {{ $horizonAktif }} hari di halaman pengguna. Setiap komoditas memiliki model
-                                    aktifnya sendiri, dipilih dari hasil training pada data terbaru dengan RMSE
-                                    validasi terendah.
+                                <h4>Keterangan Model Terbaik</h4>
+                                <p class="text-secondary mb-2">
+                                    Model aktif adalah model terbaik hasil riset multi-seed untuk prediksi horizon {{ $horizonAktif }} hari. Setiap komoditas menggunakan arsitektur terpilih:
                                 </p>
-                                <p class="text-secondary mb-0">
-                                    Jalankan retraining dari panel di bawah untuk memperbarui model dengan data terbaru.
+                                <ul class="text-secondary ps-3 mb-2" style="font-size: 13.5px;">
+                                    <li><strong>Kota Surabaya:</strong> Cabai Rawit (GRU), Cabai Merah Keriting (LSTM), dan Bawang Merah (BiLSTM).</li>
+                                    <li><strong>Kota Malang:</strong> Cabai Rawit (LSTM), Cabai Merah Keriting (LSTM), dan Bawang Merah (BiLSTM).</li>
+                                </ul>
+                                <p class="text-secondary mb-3">
+                                    Pemicu ini akan menjalankan inferensi 30 hari ke depan menggunakan bobot model terbaik pada data harga historis terbaru.
                                 </p>
+                                <button type="button" class="btn btn-primary" id="btn-predict-daily">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-player-play" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M7 4v16l13 -8z" /></svg>
+                                    Jalankan Prediksi Harian Sekarang
+                                </button>
                             </div>
                         </div>
                     </x-admin.card>
@@ -66,7 +71,7 @@
                                 <form id="train-form" class="border rounded-3 p-3 h-100" novalidate>
                                     <div class="mb-3">
                                         <label class="form-label">Komoditas</label>
-                                        <select class="form-select" name="komoditas" required>
+                                        <select class="form-select" name="komoditas" id="select-komoditas" required>
                                             @foreach ($commodities as $id => $nama)
                                                 <option value="{{ $id }}">{{ $nama }}</option>
                                             @endforeach
@@ -77,7 +82,7 @@
                                         <label class="form-label">Periode data</label>
                                         <div class="row g-2">
                                             <div class="col-6"><input type="date" name="dari" class="form-control"
-                                                    value="2025-01-01" aria-label="Dari tanggal"></div>
+                                                    value="2022-01-01" aria-label="Dari tanggal"></div>
                                             <div class="col-6"><input type="date" name="sampai" class="form-control"
                                                     value="{{ now()->toDateString() }}" aria-label="Sampai tanggal"></div>
                                         </div>
@@ -87,6 +92,7 @@
                                         @csrf
                                         <label class="form-label">Model</label>
                                         <select class="form-select" name="model" id="select-model" required>
+                                            {{-- Arsitektur champion ditampilkan via hint JS di bawah --}}
                                             <option value="LSTM">LSTM</option>
                                             <option value="BiLSTM">BiLSTM</option>
                                             <option value="GRU">GRU</option>
@@ -97,9 +103,9 @@
                                     <div class="mb-3">
                                         <label class="form-label">Horizon Prediksi</label>
                                         <select class="form-select" name="horizon" required>
-                                            <option value="30" selected>30 hari</option>
+                                            <option value="30">30 hari</option>
                                             <option value="7">7 hari</option>
-                                            <option value="1">1 hari</option>
+                                            <option value="1" selected>1 hari</option>
                                         </select>
                                     </div>
 
@@ -114,7 +120,7 @@
 
                                     <div class="mb-3">
                                         <label class="form-label">Wilayah Target Harga</label>
-                                        <select class="form-select" name="wilayah" required>
+                                        <select class="form-select" name="wilayah" id="select-wilayah" required>
                                             @foreach ($wilayahList as $id => $nama)
                                                 <option value="{{ $id }}">{{ $nama }}</option>
                                             @endforeach
@@ -124,7 +130,7 @@
                                         <label class="form-label">Target Prediksi</label>
                                         <select class="form-select" name="target_mode" required>
                                             <option value="price">Harga langsung</option>
-                                            <option value="difference">Selisih harga (Differencing)</option>
+                                            <option value="difference" selected>Selisih harga (Differencing)</option>
                                         </select>
                                     </div>
                                     <button type="submit" id="btn-train" class="btn btn-primary w-100">
@@ -456,15 +462,107 @@
         })();
     </script>
     <script>
-        const ARCH_INFO = {
-            LSTM: '2 lapisan × 100 unit · dropout 0.3 · LR 0.01 · Adam',
-            BiLSTM: '2 lapisan × 100 unit · dropout 0.3 · LR 0.01 · Adam',
-            GRU: '1 lapisan × 100 unit · dropout 0.3 · LR 0.001 · Adam',
+        // Tuning champion per wilayah × komoditas × arsitektur
+        // Sesuai hasil riset multi-seed (predict_daily.py)
+        const CHAMPION_INFO = {
+            // Kota Surabaya (w37)
+            '37-1': { model: 'GRU',    info: 'GRU · window 14 · LR 0.001 · dropout 0.1 · fitur: harga + kalender' },
+            '37-2': { model: 'LSTM',   info: 'LSTM · window 21 · LR 0.01 · dropout 0.4 · fitur: harga saja' },
+            '37-3': { model: 'BiLSTM', info: 'BiLSTM · window 35 · LR 0.01 · dropout 0.3 · fitur: harga + kalender' },
+            // Kota Malang (w32)
+            '32-1': { model: 'LSTM',   info: 'LSTM · window 14 · LR 0.001 · dropout 0.1 · fitur: harga + cuaca' },
+            '32-2': { model: 'LSTM',   info: 'LSTM · window 21 · LR 0.01 · dropout 0.4 · fitur: harga + cuaca' },
+            '32-3': { model: 'BiLSTM', info: 'BiLSTM · window 35 · LR 0.01 · dropout 0.3 · fitur: harga saja' },
         };
-        const modelSel = document.getElementById('select-model');
+
+        const ARCH_INFO = {
+            LSTM:   '2 lapisan LSTM · optimizer Adam',
+            BiLSTM: '2 lapisan BiLSTM · optimizer Adam',
+            GRU:    '1 lapisan GRU · optimizer Adam',
+        };
+
+        const modelSel    = document.getElementById('select-model');
+        const wilayahSel  = document.getElementById('select-wilayah');
+        const komoditasSel = document.getElementById('select-komoditas');
         const hint = document.getElementById('arch-hint');
-        const syncHint = () => hint.textContent = ARCH_INFO[modelSel.value];
+
+        function syncHint() {
+            const w = wilayahSel ? wilayahSel.value : '';
+            const k = komoditasSel ? komoditasSel.value : '';
+            const key = `${w}-${k}`;
+            const champion = CHAMPION_INFO[key];
+
+            if (champion) {
+                const isChampion = modelSel.value === champion.model;
+                hint.innerHTML = isChampion
+                    ? `<span class="text-green"><i class="ti ti-award me-1"></i>Model champion riset: ${champion.info}</span>`
+                    : `<span class="text-warning"><i class="ti ti-info-circle me-1"></i>${ARCH_INFO[modelSel.value]} · Model champion untuk kombinasi ini: <strong>${champion.model}</strong></span>`;
+            } else {
+                hint.textContent = ARCH_INFO[modelSel.value] || '';
+            }
+        }
+
         modelSel.addEventListener('change', syncHint);
+        if (wilayahSel)  wilayahSel.addEventListener('change', syncHint);
+        if (komoditasSel) komoditasSel.addEventListener('change', syncHint);
         syncHint();
+
+        // Handler Jalankan Prediksi Harian
+        const btnPredictDaily = document.getElementById('btn-predict-daily');
+        if (btnPredictDaily) {
+            btnPredictDaily.addEventListener('click', async function () {
+                const confirmed = window.Swal ? (await Swal.fire({
+                    title: 'Jalankan Prediksi Harian?',
+                    text: 'Sistem akan memprediksi harga 30 hari ke depan untuk ketiga komoditas menggunakan model terbaik.',
+                    icon: 'question',
+                    showCancelButton: true,
+                    confirmButtonText: 'Ya, Jalankan',
+                    cancelButtonText: 'Batal'
+                })).isConfirmed : confirm('Jalankan prediksi harian?');
+
+                if (!confirmed) return;
+
+                const origHtml = btnPredictDaily.innerHTML;
+                btnPredictDaily.disabled = true;
+                btnPredictDaily.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Menjalankan prediksi...';
+
+                try {
+                    const res = await fetch("{{ route('model.predict-daily') }}", {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                        }
+                    });
+                    const data = await res.json();
+                    if (!res.ok) throw new Error(data.detail || data.message || 'Gagal menjalankan prediksi harian.');
+
+                    if (window.Swal) {
+                        await Swal.fire({
+                            icon: 'success',
+                            title: 'Prediksi Berhasil!',
+                            text: 'Hasil prediksi 30 hari ke depan telah diperbarui di sistem.',
+                            timer: 2000
+                        });
+                    } else {
+                        alert('Prediksi harian berhasil dijalankan.');
+                    }
+                    window.location.reload();
+                } catch (err) {
+                    if (window.Swal) {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Prediksi Gagal',
+                            text: err.message
+                        });
+                    } else {
+                        alert('Error: ' + err.message);
+                    }
+                } finally {
+                    btnPredictDaily.disabled = false;
+                    btnPredictDaily.innerHTML = origHtml;
+                }
+            });
+        }
     </script>
 @endpush

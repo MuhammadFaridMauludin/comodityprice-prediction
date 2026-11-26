@@ -16,18 +16,44 @@ use App\Models\Komoditas;
 class DashboardController extends Controller
 {
     private const HORIZON = 30;
+    public const WILAYAH_ID = 37;
+    public const WILAYAH = [
+        37 => 'Kota Surabaya',
+        32 => 'Kota Malang',
+    ];
+    public const CHAMPIONS = [
+        37 => [
+            1 => 'GRU',
+            2 => 'LSTM',
+            3 => 'BiLSTM',
+        ],
+        32 => [
+            1 => 'LSTM',
+            2 => 'LSTM',
+            3 => 'BiLSTM',
+        ],
+    ];
+
     public function index(Request $request)
 {
-    
     $komoditas = Komoditas::orderBy('id_komoditas')->get();
     abort_if($komoditas->isEmpty(), 404);
+
+    // Wilayah aktif: ?wilayah=ID, default Kota Surabaya (37)
+    $wilayahList = self::WILAYAH;
+    $wilayah = (int) $request->query('wilayah', self::WILAYAH_ID);
+    if (! isset($wilayahList[$wilayah])) {
+        $wilayah = self::WILAYAH_ID;
+    }
+    $wilayahName = $wilayahList[$wilayah];
 
     // Komoditas utama: ?komoditas=ID, default yang pertama
     $utama = $komoditas->firstWhere('id_komoditas', (int) $request->query('komoditas'))
         ?? $komoditas->first();
 
-    // Tren: 30 data harga terakhir milik komoditas utama
+    // Tren: 30 data harga terakhir milik komoditas utama dan wilayah terpilih
     $tren = Harga::where('id_komoditas', $utama->id_komoditas)
+        ->where('id_wilayah', $wilayah)
         ->orderByDesc('tanggal')
         ->limit(30)
         ->get(['tanggal', 'harga'])
@@ -35,75 +61,141 @@ class DashboardController extends Controller
         ->values();
 
     $labels   = $tren->map(fn ($r) => Carbon::parse($r->tanggal)->translatedFormat('d M'))->all();
-    $values   = $tren->map(fn ($r) => (int) $r->harga)->all();
-    $terakhir = (int) ($tren->last()->harga ?? 0);
+    $values   = $tren->map(fn ($r) => (int) (round($r->harga / 100) * 100))->all();
+    $terakhir = (int) (round(($tren->last()->harga ?? 0) / 100) * 100);
     $tglAkhir = $tren->last()->tanggal ?? null;
 
-    // Prediksi: hasil run terbaru (id_evaluasi terbesar), 7 hari setelah data aktual terakhir
+    // Prediksi: hasil model champion riset untuk wilayah terpilih, 30 hari setelah data aktual terakhir
     $series = [];
     if ($tglAkhir) {
-        $idEval = DB::table('hasil_prediksi')
+        $terbaru = DB::table('evaluasi_model')
             ->where('id_komoditas', $utama->id_komoditas)
-            ->max('id_evaluasi');
+            ->where('id_wilayah', $wilayah)
+            ->where('horizon', self::HORIZON)
+            ->where('status', 'berhasil')
+            ->max('tanggal_berakhir');
 
+        $targetChampion = self::CHAMPIONS[$wilayah][$utama->id_komoditas] ?? null;
+
+        $idEval = DB::table('evaluasi_model as e')
+            ->join('model as m', 'm.id_model', '=', 'e.id_model')
+            ->where('e.id_komoditas', $utama->id_komoditas)
+            ->where('e.id_wilayah', $wilayah)
+            ->where('e.horizon', self::HORIZON)
+            ->where('e.status', 'berhasil')
+            ->where('e.tanggal_berakhir', $terbaru)
+            ->whereExists(function ($q) {
+                $q->select(DB::raw(1))
+                    ->from('hasil_prediksi as p')
+                    ->whereColumn('p.id_evaluasi', 'e.id_evaluasi');
+            })
+            ->when($targetChampion, fn ($q) => $q->orderByRaw("CASE WHEN m.nama_model = ? THEN 0 ELSE 1 END", [$targetChampion]))
+            ->orderBy('e.rmse', 'asc')
+            ->value('e.id_evaluasi');
+
+        $forecastItems = [];
         if ($idEval) {
-            $series = DB::table('hasil_prediksi')
+            $forecastRows = DB::table('hasil_prediksi')
                 ->where('id_komoditas', $utama->id_komoditas)
+                ->where('id_wilayah', $wilayah)
                 ->where('id_evaluasi', $idEval)
                 ->whereDate('tanggal_prediksi', '>', $tglAkhir)
                 ->orderBy('tanggal_prediksi')
                 ->limit(self::HORIZON)
-                ->pluck('harga_prediksi')
-                ->map(fn ($v) => (int) round($v))
-                ->all();
+                ->get(['tanggal_prediksi', 'harga_prediksi']);
+
+            foreach ($forecastRows as $idx => $row) {
+                $p = (int) (round($row->harga_prediksi / 100) * 100);
+                $d = Carbon::parse($row->tanggal_prediksi)->locale('id');
+                $forecastItems[] = [
+                    'day'       => $idx + 1,
+                    'date'      => $d->format('Y-m-d'),
+                    'formatted' => $d->translatedFormat('d M Y'),
+                    'price'     => $p,
+                ];
+            }
+            $series = array_column($forecastItems, 'price');
         }
     }
 
     $hargaPrediksi = $series ? end($series) : $terakhir;
+    $lastItem = !empty($forecastItems) ? end($forecastItems) : null;
+    $targetDate = $lastItem ? $lastItem['formatted'] : null;
 
     $prediction = [
-        'commodity' => $utama->nama_komoditas,
-        'price'     => $hargaPrediksi,
-        'change'    => $terakhir ? round(($hargaPrediksi - $terakhir) / $terakhir * 100, 1) : 0,
-        'series'    => $series,
+        'commodity'   => $utama->nama_komoditas,
+        'price'       => $hargaPrediksi,
+        'change'      => $terakhir ? round(($hargaPrediksi - $terakhir) / $terakhir * 100, 1) : 0,
+        'series'      => $series,
+        'items'       => $forecastItems,
+        'target_date' => $targetDate,
     ];
 
-    // Daftar komoditas: harga terbaru + perubahan dari data sebelumnya
-    $commodities = $komoditas->map(function ($k) {
+    // Daftar komoditas: harga terbaru + perubahan dari data sebelumnya untuk wilayah terpilih
+    $commodities = $komoditas->map(function ($k) use ($wilayah) {
         $dua  = Harga::where('id_komoditas', $k->id_komoditas)
+            ->where('id_wilayah', $wilayah)
             ->orderByDesc('tanggal')->limit(2)->pluck('harga');
         $now  = (int) ($dua[0] ?? 0);
         $prev = (int) ($dua[1] ?? 0);
 
         return [
+            'id'     => $k->id_komoditas,
             'name'   => $k->nama_komoditas,
             'price'  => $now,
             'change' => $prev ? round(($now - $prev) / $prev * 100, 1) : 0,
         ];
     })->all();
 
-    // Model terbaik (MAPE terendah) untuk komoditas utama
-    $terbaik = DB::table('evaluasi_model as e')
-        ->join('model as m', 'm.id_model', '=', 'e.id_model')
-        ->where('e.id_komoditas', $utama->id_komoditas)
-        ->whereNotNull('e.mape')
-        ->orderBy('e.mape')
-        ->first(['m.nama_model', 'e.rmse', 'e.mape']);
+    // Komoditas dengan fluktuasi absolut terbesar hari ini
+    $fluktuasiTertinggi = collect($commodities)->sortByDesc(fn ($c) => abs($c['change']))->first();
 
-    $links = $terbaik ? [[
-        'href'     => route('evaluasi'),
-        'icon'     => 'gauge',
-        'title'    => 'Model terbaik: '.$terbaik->nama_model,
-        'subtitle' => 'RMSE '.number_format($terbaik->rmse, 1, ',', '.')
-                    .' · MAPE '.number_format($terbaik->mape, 2, ',', '.').'%',
-    ]] : [];
+    // 3 Kartu Model Champion untuk masing-masing komoditas di wilayah aktif
+    $links = [];
+    foreach ($komoditas as $k) {
+        $terbaruEval = DB::table('evaluasi_model')
+            ->where('id_komoditas', $k->id_komoditas)
+            ->where('id_wilayah', $wilayah)
+            ->where('horizon', self::HORIZON)
+            ->where('status', 'berhasil')
+            ->max('tanggal_berakhir');
+
+        $targetChampion = self::CHAMPIONS[$wilayah][$k->id_komoditas] ?? null;
+
+        $terbaik = DB::table('evaluasi_model as e')
+            ->join('model as m', 'm.id_model', '=', 'e.id_model')
+            ->where('e.id_komoditas', $k->id_komoditas)
+            ->where('e.id_wilayah', $wilayah)
+            ->where('e.horizon', self::HORIZON)
+            ->where('e.status', 'berhasil')
+            ->where('e.tanggal_berakhir', $terbaruEval)
+            ->whereNotNull('e.rmse')
+            ->when($targetChampion, fn ($q) => $q->orderByRaw("CASE WHEN m.nama_model = ? THEN 0 ELSE 1 END", [$targetChampion]))
+            ->orderBy('e.rmse', 'asc')
+            ->first(['m.nama_model', 'e.rmse', 'e.mape']);
+
+        if ($terbaik) {
+            $links[] = [
+                'href'     => route('prediksiuser', ['komoditas' => $k->id_komoditas, 'wilayah' => $wilayah]),
+                'icon'     => 'gauge',
+                'title'    => $k->nama_komoditas . ': ' . $terbaik->nama_model,
+                'subtitle' => 'Model terbaik · ' . $wilayahName . ' · RMSE ' . number_format($terbaik->rmse, 1, ',', '.')
+                            . ' · MAPE ' . number_format($terbaik->mape, 2, ',', '.') . '%',
+            ];
+        }
+    }
 
     return view('dashboard.dashboard', [
-        'prediction'  => $prediction,
-        'labels'      => $labels,
-        'datasets'    => [['label' => 'Harga', 'values' => $values, 'color' => '#1a5cff']],
-        'commodities' => $commodities,
-        'links'       => $links,
+        'wilayah'            => $wilayah,
+        'wilayahName'        => $wilayahName,
+        'wilayahList'        => $wilayahList,
+        'utama'              => $utama,
+        'prediction'         => $prediction,
+        'labels'             => $labels,
+        'datasets'           => [['label' => 'Harga', 'values' => $values, 'color' => '#1a5cff']],
+        'commodities'        => $commodities,
+        'fluktuasiTertinggi' => $fluktuasiTertinggi,
+        'links'              => $links,
     ]);
 }
 
@@ -116,13 +208,24 @@ class DashboardController extends Controller
             ->paginate(10)
             ->withQueryString();
 
+        $prosesOptions = SystemLog::where('process', '!=', 'Ambil Cuaca')
+            ->distinct()
+            ->orderBy('process')
+            ->pluck('process', 'process')
+            ->all();
+        $statusOptions = [
+            'sukses'     => 'Sukses',
+            'peringatan' => 'Peringatan',
+            'gagal'      => 'Gagal',
+        ];
+
         return view('dashboard.dashboardadmin', [
             'pipeline'  => $this->pipeline(),
             'updatedAt' => now(),
             'logs'      => $logs,
             'selects'   => [
-                'proses' => SystemLog::distinct()->orderBy('process')->pluck('process')->all(),
-                'status' => ['sukses', 'peringatan', 'gagal'],
+                'proses' => $prosesOptions,
+                'status' => $statusOptions,
             ],
         ]);
     }

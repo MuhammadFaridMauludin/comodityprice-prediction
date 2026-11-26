@@ -123,7 +123,7 @@ def jalankan_training(params: dict):
             "--strategi", params["strategi"],
             "--target-mode", params["target_mode"],
             "--horizon", str(params["horizon"]),
-            "--log",
+            "--no-save",
         ]
 
         proses = subprocess.Popen(
@@ -319,6 +319,27 @@ def mulai_training(
         "status": "running",
         "request": params,
     }
+
+
+from predict_daily import run_daily_prediction
+
+@app.post("/predict/daily")
+def predict_daily(
+    x_api_key: str = Header(None),
+):
+    cek_key(x_api_key)
+    try:
+        res = run_daily_prediction()
+        return {
+            "status": "success",
+            "message": "Prediksi harian model terbaik berhasil dijalankan.",
+            "data": res,
+        }
+    except Exception as exc:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Gagal menjalankan prediksi harian: {exc}",
+        )
 
 
 @app.get("/train/status")

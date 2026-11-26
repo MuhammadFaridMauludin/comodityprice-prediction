@@ -19,7 +19,7 @@
                 <tr>
                     @foreach ($columns as $col)
                         @php $col = is_array($col) ? $col : ['label' => $col]; @endphp
-                        <th scope="col" @class(['num' => ($col['align'] ?? 'left') === 'right'])>{{ $col['label'] }}</th>
+                        <th scope="col" @class(['num' => ($col['align'] ?? 'left') === 'right', $col['class'] ?? '' => isset($col['class'])])>{{ $col['label'] }}</th>
                     @endforeach
                 </tr>
             </thead>

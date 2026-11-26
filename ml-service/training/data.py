@@ -27,23 +27,53 @@ EVENT_COLS = [
 FEATURE_COLS = ["harga"] + WEATHER_COLS + EVENT_COLS
 
 
+# BARU: nama kolom lag, contoh: suhu_lag21, curah_hujan_lag30
+def lag_col_names(lag_days, params=None):
+    params = params or WEATHER_COLS
+    return [f"{c}_lag{k}" for c in params for k in sorted(set(lag_days))]
+
+
 # ============================================================
 # 2. LOAD DATA HARGA DAN CUACA
 # ============================================================
 
-def load_series(id_komoditas, id_wilayah, dari, sampai):
+def load_series(
+    id_komoditas,
+    id_wilayah,
+    dari,
+    sampai,
+    lag_days=None,      # BARU
+    lag_params=None,    # BARU
+):
     """
     Mengambil data harga untuk satu komoditas dan wilayah,
     lalu menggabungkannya dengan data cuaca agregat harian
     serta fitur kalender.
 
+    lag_days   : daftar lag cuaca dalam hari, contoh [21, 30, 45].
+                 None berarti tanpa lag (8 fitur seperti semula).
+    lag_params : parameter cuaca yang diberi lag. None berarti ketiganya.
+
     Returns
     -------
     df : pandas.DataFrame
         Data harian dengan index tanggal.
-    feature_cols : list
-        Delapan fitur input model.
+    feats : list
+        Kolom fitur input model (8 fitur + kolom lag bila ada).
     """
+
+    # BARU: siapkan konfigurasi lag
+    lag_days = sorted(set(lag_days)) if lag_days else []
+    lag_params = lag_params or WEATHER_COLS
+    LAG_COLS = lag_col_names(lag_days, lag_params)
+    max_lag = max(lag_days, default=0)
+
+    dari_ts = pd.Timestamp(dari).normalize()
+    sampai_ts = pd.Timestamp(sampai).normalize()
+
+    # BARU: cuaca diambil lebih awal sebesar lag terpanjang,
+    # agar kolom lag sudah terisi sejak tanggal `dari`.
+    dari_cuaca = dari_ts - pd.Timedelta(days=max_lag)
 
     conn = mysql.connector.connect(**DB)
 
@@ -66,20 +96,20 @@ def load_series(id_komoditas, id_wilayah, dari, sampai):
         )
 
         cuaca = pd.read_sql(
-        """
-        SELECT
-            tanggal,
-            suhu,
-            kelembapan,
-            curah_hujan,
-            jumlah_titik
-        FROM data_cuacaharian
-        WHERE id_komoditas = %s
-            AND tanggal BETWEEN %s AND %s
-        ORDER BY tanggal
-        """,
+            """
+            SELECT
+                tanggal,
+                suhu,
+                kelembapan,
+                curah_hujan,
+                jumlah_titik
+            FROM data_cuacaharian
+            WHERE id_komoditas = %s
+              AND tanggal BETWEEN %s AND %s
+            ORDER BY tanggal
+            """,
             conn,
-            params=(id_komoditas, dari, sampai),
+            params=(id_komoditas, dari_cuaca.date(), sampai),   # BARU
         )
 
     finally:
@@ -104,32 +134,42 @@ def load_series(id_komoditas, id_wilayah, dari, sampai):
     if cuaca["tanggal"].duplicated().any():
         raise ValueError("Tanggal cuaca duplikat ditemukan.")
 
-    # Buat kalender harian lengkap.
-    dates = pd.date_range(
-        start=pd.Timestamp(dari).normalize(),
-        end=pd.Timestamp(sampai).normalize(),
-        freq="D",
-    )
+    # BARU: kalender cuaca harian lengkap, forward fill, lalu buat lag.
+    # shift(k) mengambil nilai k hari SEBELUMNYA (tidak ada kebocoran
+    # data dari masa depan).
+    w = pd.DataFrame({
+        "tanggal": pd.date_range(dari_cuaca, sampai_ts, freq="D")
+    })
+    w = w.merge(cuaca, on="tanggal", how="left", validate="one_to_one")
 
+    # Forward fill hanya untuk cuaca, menggunakan pengamatan sebelumnya.
+    w[WEATHER_COLS] = w[WEATHER_COLS].ffill()
+
+    for p in lag_params:
+        for k in lag_days:
+            w[f"{p}_lag{k}"] = w[p].shift(k)
+
+    w = w[w["tanggal"] >= dari_ts]
+
+    # Buat kalender harian lengkap untuk harga.
+    dates = pd.date_range(start=dari_ts, end=sampai_ts, freq="D")
     df = pd.DataFrame({"tanggal": dates})
 
-    # Gabungkan harga dan cuaca.
+    # Gabungkan harga dan cuaca (beserta kolom lag).
     df = df.merge(harga, on="tanggal", how="left", validate="one_to_one")
 
     df = df.merge(
-        cuaca[["tanggal", "suhu", "kelembapan", "curah_hujan", "jumlah_titik"]],
+        w[["tanggal"] + WEATHER_COLS + LAG_COLS + ["jumlah_titik"]],
         on="tanggal",
         how="left",
         validate="one_to_one",
     )
 
-    # Forward fill hanya untuk cuaca, menggunakan pengamatan sebelumnya.
-    df[WEATHER_COLS] = df[WEATHER_COLS].ffill()
+    feats = FEATURE_COLS + LAG_COLS                       # BARU
+    numeric_cols = ["harga"] + WEATHER_COLS + LAG_COLS    # BARU
 
     # Jangan mengisi harga yang hilang dengan data masa depan.
-    df = df.dropna(subset=["harga"] + WEATHER_COLS).copy()
-
-    numeric_cols = ["harga"] + WEATHER_COLS
+    df = df.dropna(subset=numeric_cols).copy()
 
     df[numeric_cols] = df[numeric_cols].apply(pd.to_numeric, errors="coerce")
     df = df.replace([np.inf, -np.inf], np.nan)
@@ -162,21 +202,30 @@ def load_series(id_komoditas, id_wilayah, dari, sampai):
 
     df = df.sort_values("tanggal").reset_index(drop=True)
 
-    if df[FEATURE_COLS].isna().any().any():
+    if df[feats].isna().any().any():
         raise ValueError("Masih ada nilai kosong pada fitur model.")
 
     df = df.set_index("tanggal").sort_index()
 
     print("\n=== DATASET MULTIVARIATE ===")
     print(f"Jumlah baris  : {len(df)}")
-    print(f"Jumlah fitur  : {len(FEATURE_COLS)}")
-    print(f"Fitur         : {FEATURE_COLS}")
+    print(f"Jumlah fitur  : {len(feats)}")
+    print(f"Fitur         : {feats}")
+    print(f"Lag (hari)    : {lag_days if lag_days else '-'}")
     print(f"Tanggal awal  : {df.index.min().date()}")
     print(f"Tanggal akhir : {df.index.max().date()}")
     print(f"Harga minimum : {df['harga'].min():,.2f}")
     print(f"Harga maksimum: {df['harga'].max():,.2f}")
 
-    return df, FEATURE_COLS
+    # BARU: peringatan bila baris awal terpotong karena lag
+    if df.index.min() > dari_ts:
+        print(
+            f"[PERINGATAN] Data mulai {df.index.min().date()}, bukan "
+            f"{dari_ts.date()}. Samakan --dari untuk semua varian "
+            f"agar perbandingan adil."
+        )
+
+    return df, feats
 
 
 # ============================================================

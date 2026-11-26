@@ -4,14 +4,14 @@
 
     <dl>
         <div>
+            <dt>RMSE (Root Mean Squared Error)</dt>
+            <dd>Akar dari rata-rata kuadrat selisih prediksi dan aktual, dalam satuan rupiah. Lebih peka terhadap
+                kesalahan besar daripada MAE. Semakin kecil semakin baik.</dd>
+        </div>
+        <div>
             <dt>MAE (Mean Absolute Error)</dt>
             <dd>Rata-rata selisih mutlak antara harga prediksi dan harga aktual, dalam satuan rupiah. Semakin kecil
                 semakin baik.</dd>
-        </div>
-        <div>
-            <dt>RMSE (Root Mean Squared Error)</dt>
-            <dd>Akar dari rata-rata kuadrat selisih prediksi dan aktual, juga dalam rupiah. Lebih peka terhadap
-                kesalahan besar daripada MAE. Semakin kecil semakin baik.</dd>
         </div>
         <div>
             <dt>MAPE (Mean Absolute Percentage Error)</dt>

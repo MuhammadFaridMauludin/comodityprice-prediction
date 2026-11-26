@@ -78,7 +78,8 @@
                 const baru = html.getElementById('pipeline-wrapper');
                 if (baru) document.getElementById('pipeline-wrapper').innerHTML = baru.innerHTML;
             } catch (e) {
-                /* abaikan, coba lagi di putaran berikutnya */ }
+                /* abaikan, coba lagi di putaran berikutnya */
+            }
         }, 60000);
     </script>
 @endpush

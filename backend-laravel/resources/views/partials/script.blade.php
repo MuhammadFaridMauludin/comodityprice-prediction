@@ -59,4 +59,51 @@ document.querySelectorAll('canvas[data-line-chart]').forEach(function (canvas) {
         },
     });
 });
+
+// Tooltip interaktif untuk diagram batang prediksi 30 hari di dasbor
+(function () {
+    var barsContainer = document.querySelector('.prediction__bars');
+    var tooltip = document.querySelector('.prediction-tooltip');
+    if (!barsContainer || !tooltip) return;
+
+    var bars = barsContainer.querySelectorAll('span[data-price]');
+    var dateEl = tooltip.querySelector('.prediction-tooltip__date');
+    var priceEl = tooltip.querySelector('.prediction-tooltip__price');
+
+    bars.forEach(function (bar) {
+        function show() {
+            var date = bar.getAttribute('data-date');
+            var day = bar.getAttribute('data-day');
+            var price = bar.getAttribute('data-price');
+
+            if (dateEl) dateEl.textContent = 'Hari ' + day + ' · ' + date;
+            if (priceEl) priceEl.textContent = price;
+
+            var containerRect = barsContainer.getBoundingClientRect();
+            var barRect = bar.getBoundingClientRect();
+            var leftOffset = barRect.left - containerRect.left + (barRect.width / 2);
+
+            var minLeft = 55;
+            var maxLeft = containerRect.width - 55;
+            var clampedLeft = Math.max(minLeft, Math.min(maxLeft, leftOffset));
+
+            tooltip.style.left = clampedLeft + 'px';
+            tooltip.classList.add('is-visible');
+        }
+
+        bar.addEventListener('mouseenter', show);
+        bar.addEventListener('mousemove', show);
+        bar.addEventListener('touchstart', show, { passive: true });
+    });
+
+    barsContainer.addEventListener('mouseleave', function () {
+        tooltip.classList.remove('is-visible');
+    });
+
+    document.addEventListener('touchstart', function (e) {
+        if (!barsContainer.contains(e.target)) {
+            tooltip.classList.remove('is-visible');
+        }
+    }, { passive: true });
+})();
 </script>

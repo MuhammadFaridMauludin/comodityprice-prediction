@@ -1,9 +1,10 @@
 {{-- Kartu model terbaik + diagram batang RMSE. Butuh: $models, $best, $maxRmse --}}
 <section class="card best">
-    <h2 class="best__title">Model terbaik: {{ $best['name'] }}</h2>
+    <h2 class="best__title">Model terbaik: {{ $best['name'] }}{{ isset($wilayahName) ? ' (' . $wilayahName . ')' : '' }}</h2>
     <p class="best__desc">
-        Dipilih berdasarkan RMSE terendah ({{ number_format($best['rmse'], 1, ',', '.') }})
-        dengan MAPE {{ number_format($best['mape'], 2, ',', '.') }}%
+        Model terbaik hasil evaluasi di {{ $wilayahName ?? '' }} dengan RMSE {{ number_format($best['rmse'], 1, ',', '.') }},
+        MAE {{ number_format($best['mae'], 1, ',', '.') }},
+        MAPE {{ number_format($best['mape'], 2, ',', '.') }}%,
         dan R² {{ number_format($best['r2'], 3, ',', '.') }}.
     </p>
 

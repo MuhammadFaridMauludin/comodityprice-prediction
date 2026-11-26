@@ -34,3 +34,39 @@
 
 /* Kartu status di dalam kartu lain */
 .stat-tile { border: 1px solid var(--tblr-border-color-translucent); border-radius: 1rem; background: var(--tblr-bg-surface-secondary); }
+
+/* Penyesuaian jarak vertikal layout admin */
+.row-cards {
+    --tblr-gutter-y: 1rem;
+}
+
+/* Nav Pills ala Data Management dengan warna biru yang terlihat jelas */
+.nav-pills .nav-link {
+    border-radius: .75rem;
+    padding: .5rem 1.15rem;
+    font-weight: 500;
+    color: #495057;
+    transition: all .2s ease;
+}
+.nav-pills .nav-link:hover {
+    color: #0b5ed7;
+    background-color: rgba(32, 107, 196, .08);
+}
+.nav-pills .nav-link.active {
+    background-color: #e0ecfb !important;
+    color: #0956b5 !important;
+    font-weight: 600;
+    border: 1px solid rgba(11, 94, 215, .25);
+    box-shadow: 0 1px 3px rgba(11, 94, 215, .08);
+}
+
+.page-body {
+    margin-bottom: 1.25rem !important;
+}
+
+.footer {
+    margin-top: auto;
+    padding-top: 1rem !important;
+    padding-bottom: 1.25rem !important;
+    border-top: 1px solid var(--tblr-border-color-translucent);
+}

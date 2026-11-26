@@ -21,17 +21,24 @@ public function index(Request $request)
             $active = $komoditas->keys()->first();
         }
 
-        // Aktual: 30 data harga terakhir
+        // Wilayah aktif: ?wilayah=ID, default Kota Surabaya (37)
+        $wilayahList = self::WILAYAH;
+        $wilayah = (int) $request->query('wilayah', self::WILAYAH_ID);
+        if (! isset($wilayahList[$wilayah])) {
+            $wilayah = self::WILAYAH_ID;
+        }
+
+        // Aktual: 3 data harga terakhir untuk komoditas dan wilayah aktif
         $aktual = Harga::where('id_komoditas', $active)
-            ->where('id_wilayah', self::WILAYAH_ID)
+            ->where('id_wilayah', $wilayah)
             ->orderByDesc('tanggal')
-            ->limit(30)
+            ->limit(3)
             ->get(['tanggal', 'harga'])
             ->reverse()
             ->values();
 
         $actualDates  = $aktual->map(fn ($r) => Carbon::parse($r->tanggal)->startOfDay());
-        $actualValues = $aktual->map(fn ($r) => (int) $r->harga)->all();
+        $actualValues = $aktual->map(fn ($r) => (int) (round($r->harga / 100) * 100))->all();
         $lastDate     = $actualDates->last();
         $lastActual   = end($actualValues) ?: 0;
 
@@ -43,33 +50,46 @@ public function index(Request $request)
             $modelName   = $firstRow->nama_model ?? '-';
             $insightText = $firstRow->teks_insight;
         }
+        $terbaru = DB::table('evaluasi_model')
+            ->where('id_komoditas', $active)
+            ->where('id_wilayah', $wilayah)
+            ->where('horizon', self::HORIZON)
+            ->where('status', 'berhasil')
+            ->max('tanggal_berakhir');
+
+        // Pilih model champion untuk komoditas dan wilayah ini
+        $targetChampion = self::CHAMPIONS[$wilayah][$active] ?? null;
+
         $idEval = DB::table('evaluasi_model as e')
-        ->where('e.id_komoditas', $active)
-        ->where('e.id_wilayah', self::WILAYAH_ID)
-        ->where('e.horizon', self::HORIZON)
-        ->where('e.status', 'berhasil')
-        ->whereExists(function ($q) {
-            $q->select(DB::raw(1))
-                ->from('hasil_prediksi as p')
-                ->whereColumn('p.id_evaluasi', 'e.id_evaluasi');
-        })
-        ->max('e.id_evaluasi');
+            ->join('model as m', 'm.id_model', '=', 'e.id_model')
+            ->where('e.id_komoditas', $active)
+            ->where('e.id_wilayah', $wilayah)
+            ->where('e.horizon', self::HORIZON)
+            ->where('e.status', 'berhasil')
+            ->where('e.tanggal_berakhir', $terbaru)
+            ->whereExists(function ($q) {
+                $q->select(DB::raw(1))
+                    ->from('hasil_prediksi as p')
+                    ->whereColumn('p.id_evaluasi', 'e.id_evaluasi');
+            })
+            ->when($targetChampion, fn ($q) => $q->orderByRaw("CASE WHEN m.nama_model = ? THEN 0 ELSE 1 END", [$targetChampion]))
+            ->orderBy('e.rmse', 'asc')
+            ->value('e.id_evaluasi');
 
         if ($idEval && $lastDate) {
             $forecastRows = DB::table('hasil_prediksi as h')
                 ->join('model as m', 'm.id_model', '=', 'h.id_model')
                 ->where('h.id_komoditas', $active)
+                ->where('h.id_wilayah', $wilayah)
                 ->where('h.id_evaluasi', $idEval)
                 ->whereDate('h.tanggal_prediksi', '>', $lastDate->toDateString())
                 ->orderBy('h.tanggal_prediksi')
                 ->limit(self::HORIZON)
-                // TAMBAHAN: Masukkan 'h.teks_insight' ke dalam array get() di bawah ini
                 ->get(['h.tanggal_prediksi', 'h.harga_prediksi', 'm.nama_model', 'h.teks_insight']);
 
             $firstRow = $forecastRows->first();
             if ($firstRow) {
                 $modelName = $firstRow->nama_model ?? '-';
-                // TAMBAHAN: Coba ambil teks insight dari baris pertama prediksi (besok)
                 $insightText = $firstRow->teks_insight; 
             }
         }
@@ -85,7 +105,7 @@ public function index(Request $request)
 // );
 
         $forecastDates  = $forecastRows->map(fn ($r) => Carbon::parse($r->tanggal_prediksi));
-        $forecastValues = $forecastRows->map(fn ($r) => (int) round($r->harga_prediksi))->all();
+        $forecastValues = $forecastRows->map(fn ($r) => (int) (round($r->harga_prediksi / 100) * 100))->all();
 
         // Label grafik: tanggal aktual + tanggal prediksi
         $labels = $actualDates->merge($forecastDates)
@@ -113,25 +133,42 @@ public function index(Request $request)
         }
 // dd(count($forecastValues), count($rows), count($labels));
         return view('prediksi.index', [
-            'tabs'      => $komoditas->all(),   // [id_komoditas => nama]
-            'active'    => $active,
-            'name'      => $komoditas[$active],
-            'modelName' => $modelName,
-            'labels'    => $labels,
-            'datasets'  => [
+            'tabs'        => $komoditas->all(),   // [id_komoditas => nama]
+            'active'      => $active,
+            'name'        => $komoditas[$active],
+            'wilayahList' => $wilayahList,
+            'wilayah'     => $wilayah,
+            'wilayahName' => $wilayahList[$wilayah],
+            'modelName'   => $modelName,
+            'labels'      => $labels,
+            'datasets'    => [
                 ['label' => 'Aktual',   'values' => $actual,   'color' => '#1a5cff'],
                 ['label' => 'Prediksi', 'values' => $forecast, 'color' => '#22d3e6', 'dashed' => true],
             ],
-            'rows'      => $rows,
+            'rows'        => $rows,
             // TAMBAHAN: Kirim variabel insight ke view prediksi.index
-            'insight'   => $insightText,
+            'insight'     => $insightText,
         ]);
     }
     private const WILAYAH_ID = 37;
     private const WILAYAH = [
-    37 => 'Kota Surabaya',
-    32 => 'Kota Malang',
-];
+        37 => 'Kota Surabaya',
+        32 => 'Kota Malang',
+    ];
+
+    private const CHAMPIONS = [
+        37 => [
+            1 => 'GRU',
+            2 => 'LSTM',
+            3 => 'BiLSTM',
+        ],
+        32 => [
+            1 => 'LSTM',
+            2 => 'LSTM',
+            3 => 'BiLSTM',
+        ],
+    ];
+
     private const HORIZON = 30;
 
     private const PILIHAN_HORIZON = [1, 7, 14, 30];
@@ -154,7 +191,7 @@ public function index(Request $request)
         'GRU'    => 10,
     ];
 
-    private const RIWAYAT = 14; // hari sebelum titik awal yang ikut digambar
+    private const RIWAYAT = 2; // hari sebelum titik awal yang ikut digambar
 
     public function prediksi(Request $request)
     {
@@ -182,7 +219,7 @@ public function index(Request $request)
         }
     }
 
-        $tab        = $request->query('tab') === 'forecast' ? 'forecast' : 'backtest';
+        $tab        = $request->query('tab') === 'backtest' ? 'backtest' : 'forecast';
         $difilter   = $request->has('f');
         $semuaModel = DB::table('model')->orderBy('id_model')->pluck('nama_model')->all();
 
@@ -311,7 +348,7 @@ private function strategiDariKode(string $kode): ?string
             ->whereBetween(DB::raw('DATE(tanggal)'), [$dari, $sampai])
             ->selectRaw('DATE(tanggal) as tgl, harga')
             ->pluck('harga', 'tgl')
-            ->map(fn ($v) => (float) $v)
+            ->map(fn ($v) => (float) (round($v / 100) * 100))
             ->all();
     }
 
@@ -417,8 +454,8 @@ private function strategiDariKode(string $kode): ?string
                 }
 
                 if ($r->tanggal_awal === $awal) {
-                    $barisAwal[$nama][$r->tanggal_prediksi] = $p;
-                    $hargaAwal = $n;
+                    $barisAwal[$nama][$r->tanggal_prediksi] = (float) (round($p / 100) * 100);
+                    $hargaAwal = (float) (round($n / 100) * 100);
                 }
             }
         }
@@ -535,7 +572,7 @@ private function strategiDariKode(string $kode): ?string
                 ->get(['tanggal_awal', 'tanggal_prediksi', 'harga_prediksi']);
 
             foreach ($rows as $r) {
-                $forecast[$nama][$r->tanggal_prediksi] = (float) $r->harga_prediksi;
+                $forecast[$nama][$r->tanggal_prediksi] = (float) (round($r->harga_prediksi / 100) * 100);
                 if ($awal === null || $r->tanggal_awal > $awal) {
                     $awal = $r->tanggal_awal;
                 }
@@ -557,6 +594,12 @@ private function strategiDariKode(string $kode): ?string
             $tanggalForecast = array_merge($tanggalForecast, array_keys($perModel));
         }
         $tanggalForecast = array_values(array_unique($tanggalForecast));
+
+        // Hanya ambil tanggal forecast yang setelah titik awal ($awal)
+        $tanggalForecast = array_values(array_filter(
+            $tanggalForecast,
+            fn ($t) => $t > $awal
+        ));
         sort($tanggalForecast);
 
         // Hanya $horizon hari pertama setelah data terakhir.
@@ -580,7 +623,7 @@ private function strategiDariKode(string $kode): ?string
 
         foreach ($runs as $nama => $run) {
             $series[] = ['name' => $nama, 'data' => array_map(
-                fn ($t) => $t === $awal ? $h0 : ($forecast[$nama][$t] ?? null),
+                fn ($t) => $t === $awal ? $h0 : ($t > $awal ? ($forecast[$nama][$t] ?? null) : null),
                 $semua
             )];
             $warna[] = self::WARNA[$nama] ?? '#4263eb';
@@ -627,7 +670,7 @@ private function strategiDariKode(string $kode): ?string
             fwrite($out, "\xEF\xBB\xBF"); // BOM agar Excel membaca UTF-8
             fputcsv($out, $kolom);
             foreach ($baris as $b) {
-                fputcsv($out, array_map(fn ($v) => $v === null ? '' : (is_float($v) ? round($v, 2) : $v), $b));
+                fputcsv($out, array_map(fn ($v) => $v === null ? '' : (is_numeric($v) ? (int) round($v / 100) * 100 : $v), $b));
             }
             fclose($out);
         }, $nama, ['Content-Type' => 'text/csv; charset=UTF-8']);

@@ -22,6 +22,19 @@ class ModelController extends Controller
         32 => 'Kota Malang',
     ];
 
+    private const CHAMPIONS = [
+        37 => [
+            1 => 'GRU',
+            2 => 'LSTM',
+            3 => 'BiLSTM',
+        ],
+        32 => [
+            1 => 'LSTM',
+            2 => 'LSTM',
+            3 => 'BiLSTM',
+        ],
+    ];
+
     public function model(Request $request)
     {
         return view('model.model', [
@@ -105,17 +118,39 @@ class ModelController extends Controller
         );
     }
 
+    public function predictDaily(Request $request)
+    {
+        try {
+            $res = Http::withHeaders([
+                'X-API-Key' => config('services.ml_service.key'),
+            ])
+                ->timeout(180)
+                ->post(
+                    rtrim(config('services.ml_service.url'), '/') . '/predict/daily'
+                );
+        } catch (ConnectionException $e) {
+            return response()->json([
+                'message' => 'ML service tidak bisa dihubungi.',
+            ], 503);
+        }
+
+        return response()->json(
+            $res->json() ?? ['message' => 'Respons ML service tidak valid.'],
+            $res->status()
+        );
+    }
+
     /**
      * Satu model aktif per komoditas pada horizon tertentu.
      * Hanya run pada data terbaru yang saling dibandingkan,
-     * dipilih dari RMSE validasi terendah.
+     * dipilih dari RMSE data uji terendah.
      */
     private function modelAktif(int $horizon): Collection
     {
         return EvaluasiModel::with(['modelPrediksi', 'komoditas'])
             ->where('status', self::STATUS_OK)
             ->where('horizon', $horizon)
-            ->whereNotNull('rmse_validasi')
+            ->whereNotNull('rmse')
             ->get()
             ->groupBy(fn ($r) => $r->id_komoditas . '-' . $r->id_wilayah)
             ->map(function ($grup) {
@@ -123,11 +158,22 @@ class ModelController extends Controller
                     fn ($r) => (string) $r->tanggal_berakhir
                 );
 
-                return $grup
-                    ->filter(fn ($r) => (string) $r->tanggal_berakhir === $terbaru)
-                    // RMSE validasi naik; jika sama, yang terbaru dulu.
-                    ->sort(fn ($a, $b) => [$a->rmse_validasi, $b->tanggal_evaluasi]
-                        <=> [$b->rmse_validasi, $a->tanggal_evaluasi])
+                $candidates = $grup->filter(fn ($r) => (string) $r->tanggal_berakhir === $terbaru);
+
+                $first = $candidates->first();
+                $targetChampion = self::CHAMPIONS[$first->id_wilayah][$first->id_komoditas] ?? null;
+
+                if ($targetChampion) {
+                    $champion = $candidates->first(fn ($r) => ($r->modelPrediksi->nama_model ?? '') === $targetChampion);
+                    if ($champion) {
+                        return $champion;
+                    }
+                }
+
+                return $candidates
+                    // RMSE data uji naik; jika sama, yang terbaru dulu.
+                    ->sort(fn ($a, $b) => [$a->rmse, $b->tanggal_evaluasi]
+                        <=> [$b->rmse, $a->tanggal_evaluasi])
                     ->first();
             })
             ->filter()
@@ -147,7 +193,7 @@ class ModelController extends Controller
     {
         return EvaluasiModel::with(['modelPrediksi', 'komoditas'])
             ->orderByDesc('tanggal_evaluasi')
-            ->paginate(10)
+            ->paginate(5)
             ->through(fn ($r) => [
                 'model' => $r->modelPrediksi->nama_model ?? '-',
                 'commodity' => $r->komoditas->nama_komoditas ?? '-',

@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
 Route::get('/prediksiuser', [PrediksiController::class, 'index'])->name('prediksiuser');
-Route::get('/historis', [DataController::class, 'index'])->name('historis');
+Route::get('/historis', [HistorisController::class, 'index'])->name('historis');
 Route::get('/evaluasi', [EvaluasiController::class, 'index'])->name('evaluasi');
 Route::get('/wawasan', [WawasanController::class, 'index'])->name('wawasan');
 
@@ -31,9 +31,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/harga/scrape', [DataController::class, 'scrapeHarga'])->name('harga.scrape');
     Route::post('/cuaca/scrape', [DataController::class, 'scrapeCuaca'])->name('cuaca.scrape');
     Route::get('/model', [ModelController::class, 'model'])->name('model');
-    Route::get('/model', [ModelController::class, 'model'])->name('model');
     Route::post('/model/train', [ModelController::class, 'train'])->name('model.train');
     Route::get('/model/train/status', [ModelController::class, 'trainingStatus'])->name('model.train.status');
+    Route::post('/model/predict-daily', [ModelController::class, 'predictDaily'])->name('model.predict-daily');
     Route::get('/prediksi', [PrediksiController::class, 'prediksi'])->name('prediksi');
 
     Route::get('/pengguna', [UserController::class, 'index'])->name('pengguna');

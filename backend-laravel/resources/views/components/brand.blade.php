@@ -1,7 +1,7 @@
 <a href="{{ route('dashboard') }}" class="brand">
-    <span class="brand__logo">P</span>
+    <img src="{{ asset('images/logo-sitara.png') }}" alt="Logo Sitara" class="brand__logo-img">
     <span class="brand__text">
-        <strong>Predict</strong>
-        <small>Deep Learning</small>
+        <strong>Sitara</strong>
     </span>
 </a>
+

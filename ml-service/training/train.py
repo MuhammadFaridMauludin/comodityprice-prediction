@@ -22,7 +22,7 @@ from config import (
     STRATEGIES,
     scenario_code,
 )
-from data import load_series, prepare
+from data import load_series, prepare, lag_col_names   # BARU: lag_col_names
 from models import build_model
 
 # log_helper dipakai bersama dengan script scraping
@@ -46,7 +46,18 @@ FITUR = {
         "kelembapan",
         "curah_hujan",
     ],
+    # BARU: kolom lag ditambahkan otomatis dari argumen --lag
+    "harga+cuaca+lag": [
+        "harga",
+        "suhu",
+        "kelembapan",
+        "curah_hujan",
+    ],
+    "semua+lag": None,
 }
+
+# BARU: mode fitur yang memakai lag cuaca
+FITUR_LAG = {"harga+cuaca+lag", "semua+lag"}
 
 # Samakan dengan nilai status yang dikenali <x-admin.badge> dan
 # STATUS_OK di ModelController (Laravel).
@@ -177,6 +188,7 @@ def simpan_evaluasi(nilai):
         )
         return None
 
+
 def susun_baris_prediksi(df, d, y_pred, model, window, horizon,
                          target_mode, feature_cols):
     """Menyusun baris hasil_prediksi: backtest dan forecast.
@@ -258,6 +270,8 @@ def simpan_prediksi(info, komoditas, wilayah, baris):
             f"Training selesai, tetapi gagal menyimpan hasil_prediksi: {exc}",
         )
         return 0
+
+
 # ============================================================
 # PROSES TRAINING
 # ============================================================
@@ -284,12 +298,33 @@ def run(args):
 
     horizon = args.horizon
 
-    # 1. Agregasi data cuaca.
-    print("PROGRESS:AGREGASI_CUACA", flush=True)
+    # BARU: apakah mode fitur ini memakai lag cuaca
+    pakai_lag = args.fitur in FITUR_LAG
+    lag_days = sorted(set(args.lag)) if (pakai_lag and args.lag) else None
+
+    if pakai_lag and not lag_days:
+        raise ValueError(f"--lag wajib diisi untuk --fitur {args.fitur}.")
+
+    if args.lag and not pakai_lag:
+        print(
+            "[PERINGATAN] --lag diabaikan karena --fitur tidak memakai lag.",
+            flush=True,
+        )
+
+    max_lag = max(lag_days) if lag_days else 0
+
+    # 1. Agregasi data cuaca (mundur sebanyak lag terpanjang).
+    if not args.skip_agregasi:
+        print("PROGRESS:AGREGASI_CUACA", flush=True)
+
+    dari_agregasi = (
+        datetime.strptime(args.dari, "%Y-%m-%d").date()
+        - timedelta(days=max_lag)
+    ).isoformat()
 
     aggregate_weather(
         id_komoditas=args.komoditas,
-        dari=args.dari,
+        dari=dari_agregasi,     # BARU: sebelumnya args.dari
         sampai=args.sampai,
     )
 
@@ -301,12 +336,19 @@ def run(args):
         args.wilayah,
         args.dari,
         args.sampai,
+        lag_days=lag_days,          # BARU
+        lag_params=args.lag_param,  # BARU
     )
 
     # 3. Memilih kelompok fitur.
     fitur_pilihan = FITUR[args.fitur]
 
     if fitur_pilihan is not None:
+        if pakai_lag:               # BARU: tambahkan kolom lag
+            fitur_pilihan = fitur_pilihan + lag_col_names(
+                lag_days, args.lag_param
+            )
+
         missing = set(fitur_pilihan) - set(feature_cols)
 
         if missing:
@@ -403,10 +445,11 @@ def run(args):
     y_naive = d["naive_price_te"]
 
     # 10. Menyimpan model dan scaler.
-    SAVE_DIR.mkdir(
-        parents=True,
-        exist_ok=True,
-    )
+    lag_tag = ""
+    if pakai_lag:
+        lag_tag = "_lag" + "-".join(map(str, lag_days))
+        if args.lag_param:
+            lag_tag += "_lp" + "-".join(args.lag_param)
 
     stem = (
         f"{kode}"
@@ -418,21 +461,27 @@ def run(args):
         f"_lr{lr}"
         f"_dr{dropout}"
         f"_d{args.dense}"
-        f"_f{args.fitur}"
+        f"_f{args.fitur}{lag_tag}"   # BARU: tambah {lag_tag}
         f"_seed{args.seed}"
     )
 
-    model.save(SAVE_DIR / f"{stem}.keras")
+    if not args.no_save:
+        SAVE_DIR.mkdir(
+            parents=True,
+            exist_ok=True,
+        )
 
-    joblib.dump(
-        d["x_scaler"],
-        SAVE_DIR / f"{stem}_x_scaler.pkl",
-    )
+        model.save(SAVE_DIR / f"{stem}.keras")
 
-    joblib.dump(
-        d["y_scaler"],
-        SAVE_DIR / f"{stem}_y_scaler.pkl",
-    )
+        joblib.dump(
+            d["x_scaler"],
+            SAVE_DIR / f"{stem}_x_scaler.pkl",
+        )
+
+        joblib.dump(
+            d["y_scaler"],
+            SAVE_DIR / f"{stem}_y_scaler.pkl",
+        )
 
     # 11. Menyusun hasil evaluasi.
     out = {
@@ -458,6 +507,8 @@ def run(args):
         "learning_rate": lr,
         "fitur_mode": args.fitur,
         "fitur": feature_cols,
+        "lag_days": lag_days,            # BARU
+        "lag_param": args.lag_param,     # BARU
         "data": {
             "total": d["n_total"],
             "latih": d["n_train"],
@@ -482,14 +533,16 @@ def run(args):
         )
     )
 
-    Path("hasil").mkdir(exist_ok=True)
-    Path("hasil", f"{stem}_s{args.seed}.json").write_text(
-        json.dumps(out, indent=2, ensure_ascii=False),
-        encoding="utf-8",
-    )
+    if not args.no_save:
+        Path("hasil").mkdir(exist_ok=True)
+        Path("hasil", f"{stem}_s{args.seed}.json").write_text(
+            json.dumps(out, indent=2, ensure_ascii=False),
+            encoding="utf-8",
+        )
+
     info = None
-    # 12. Simpan ke database dan system-log (hanya dari ML service).
-    if args.log:
+    # 12. Simpan ke database dan system-log (hanya jika log aktif dan bukan no-save).
+    if args.log and not args.no_save:
         m = out["metrik"]
 
         info = simpan_evaluasi({
@@ -655,6 +708,38 @@ if __name__ == "__main__":
         help="Kelompok fitur yang digunakan untuk training.",
     )
 
+    # BARU
+    p.add_argument(
+        "--lag",
+        type=int,
+        nargs="+",
+        default=None,
+        help=(
+            "Daftar lag cuaca dalam hari, contoh: --lag 21 30 45. "
+            "Wajib untuk --fitur yang berakhiran +lag."
+        ),
+    )
+
+    # BARU
+    p.add_argument(
+        "--lag-param",
+        nargs="+",
+        choices=["suhu", "kelembapan", "curah_hujan"],
+        default=None,
+        help="Parameter cuaca yang diberi lag. Default: ketiganya.",
+    )
+    p.add_argument(
+        "--skip-agregasi",
+        action="store_true",
+        help="Lewati agregasi cuaca (data_cuacaharian sudah terisi).",
+    )
+
+    p.add_argument(
+        "--no-save",
+        action="store_true",
+        help="Mode simulasi/uji coba: tidak menyimpan file .keras, .pkl, dan tidak mencatat ke database.",
+    )
+
     p.add_argument(
         "--log",
         action="store_true",
@@ -670,7 +755,7 @@ if __name__ == "__main__":
     try:
         run(args)
     except Exception as exc:
-        if args.log:
+        if args.log and not args.no_save:
             simpan_evaluasi({
                 "model": args.model,
                 "id_komoditas": args.komoditas,

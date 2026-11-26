@@ -3,15 +3,31 @@
 @section('title', 'Prediksi')
 
 @section('content')
-    <x-page-header title="Prediksi Komoditas" :meta="'Model ' . $modelName" />
+    <x-page-header title="Prediksi Komoditas" :meta="'Model ' . $modelName . ' · ' . $wilayahName" />
 
-    <p class="lead">Pilih komoditas untuk melihat hasil prediksi 30 hari ke depan.</p>
+    <p class="lead">Pilih wilayah dan komoditas untuk melihat hasil prediksi 30 hari ke depan.</p>
 
-    <x-tabs :items="$tabs" :active="$active" route="prediksiuser" param="komoditas" />
+    {{-- Filter: Wilayah (Segmented Pill) + Komoditas (Dropdown) --}}
+    <div class="user-filter-bar">
+        <div class="user-filter-group">
+            <label class="user-filter-label">Wilayah</label>
+            <div class="seg-tabs">
+                @foreach ($wilayahList as $idW => $namaW)
+                    <a href="{{ route('prediksiuser', ['wilayah' => $idW, 'komoditas' => $active]) }}"
+                       class="seg-tab {{ $wilayah === $idW ? 'is-active' : '' }}">
+                        {{ $namaW }}
+                    </a>
+                @endforeach
+            </div>
+        </div>
+        <div class="user-filter-group">
+            <label class="user-filter-label" for="commodity-select-komoditas">Komoditas</label>
+            <x-tabs :items="$tabs" :active="$active" route="prediksiuser" param="komoditas" :query="['wilayah' => $wilayah]" />
+        </div>
+    </div>
 
-    <x-insight-card :text="$insight" />
     <div class="pred">
-        <x-line-chart :title="$name" subtitle="aktual vs prediksi · /kg" :labels="$labels" :datasets="$datasets"
+        <x-line-chart :title="$name . ' · ' . $wilayahName" subtitle="aktual vs prediksi · /kg" :labels="$labels" :datasets="$datasets"
             :legend="true" />
 
         <x-data-table title="Tabel Hasil Prediksi" :columns="['Tanggal', 'Prediksi', ['label' => 'Selisih', 'align' => 'right']]">
@@ -30,4 +46,7 @@
             @endforelse
         </x-data-table>
     </div>
+
+    {{-- AI Insight di bawah tabel agar grafik tampil langsung tanpa digusur --}}
+    <x-insight-card :text="$insight" />
 @endsection

@@ -20,10 +20,24 @@
             <small>Analis Komoditas</small>
         </div> --}}
     <div class="sidebar__user">
-        <a href="{{ route('login') }}" class="sidebar__login-btn">
-            <i class="bi bi-box-arrow-in-right"></i>
-            <span>Login Admin</span>
-        </a>
+        @auth
+            <a href="{{ route('dashboardadmin') }}" class="sidebar__login-btn">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/>
+                    <rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/>
+                </svg>
+                <span>Dashboard Admin</span>
+            </a>
+        @else
+            <a href="{{ route('login') }}" class="sidebar__login-btn">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/>
+                    <polyline points="10 17 15 12 10 7"/>
+                    <line x1="15" y1="12" x2="3" y2="12"/>
+                </svg>
+                <span>Login Admin</span>
+            </a>
+        @endauth
     </div>
     {{-- <a href="{{ route('notif') }}" class="icon-btn" aria-label="Notifikasi"><x-icon name="bell" :size="18" /></a> --}}
     {{-- </div> --}}
