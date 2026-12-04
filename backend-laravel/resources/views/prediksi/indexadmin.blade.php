@@ -148,7 +148,7 @@
                 {{-- Grafik --}}
                 <x-admin.card :title="$tab === 'backtest' ? 'Aktual vs prediksi · 30 hari' : 'Prediksi 30 hari ke depan'">
                     <div class="text-secondary small mb-2">
-                        Harga (Rp/kg), Kota Surabaya ·
+                        Harga (Rp/kg), {{ $daftarWilayah[$wilayah] ?? 'Kota Surabaya' }} ·
                         {{ $tab === 'backtest' ? 'titik awal' : 'data terakhir' }}
                         {{ \Carbon\Carbon::parse($awal)->translatedFormat('d M Y') }}
                     </div>
@@ -271,15 +271,11 @@
                 if (allVals.length > 0) {
                     const minVal = Math.min(...allVals);
                     const maxVal = Math.max(...allVals);
-                    const diff = maxVal - minVal;
+                    const diff = Math.max(maxVal - minVal, 100);
 
-                    // Step kelipatan 100 rupiah agar setiap fluktuasi terlihat jelas
-                    let step = 100;
-                    if (diff > 5000) {
-                        step = 200;
-                    } else {
-                        step = 100;
-                    }
+                    // Pilih step kelipatan rapi agar jumlah tick sumbu Y selalu ideal (5–8 tick)
+                    const niceSteps = [100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000];
+                    const step = niceSteps.find(s => Math.ceil(diff / s) <= 7) ?? 50000;
 
                     let yMin = Math.floor(minVal / step) * step;
                     let yMax = Math.ceil(maxVal / step) * step;
@@ -353,7 +349,7 @@
                         xaxis: [{
                                 x: g.awalLabel,
                                 x2: g.akhirLabel,
-                                fillColor: '#206bc4',
+                                fillColor: '#15803d',
                                 opacity: 0.05,
                                 borderWidth: 0
                             },

@@ -26,6 +26,9 @@
         </div>
     </div>
 
+    {{-- Analisis Pasar AI di atas grafik & tabel hasil prediksi --}}
+    <x-insight-card :text="$insight" />
+
     <div class="pred">
         <x-line-chart :title="$name . ' · ' . $wilayahName" subtitle="aktual vs prediksi · /kg" :labels="$labels" :datasets="$datasets"
             :legend="true" />
@@ -46,7 +49,4 @@
             @endforelse
         </x-data-table>
     </div>
-
-    {{-- AI Insight di bawah tabel agar grafik tampil langsung tanpa digusur --}}
-    <x-insight-card :text="$insight" />
 @endsection

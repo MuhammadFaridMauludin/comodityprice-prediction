@@ -48,8 +48,8 @@
                                     Model aktif adalah model terbaik hasil riset multi-seed untuk prediksi horizon {{ $horizonAktif }} hari. Setiap komoditas menggunakan arsitektur terpilih:
                                 </p>
                                 <ul class="text-secondary ps-3 mb-2" style="font-size: 13.5px;">
-                                    <li><strong>Kota Surabaya:</strong> Cabai Rawit (GRU), Cabai Merah Keriting (LSTM), dan Bawang Merah (BiLSTM).</li>
-                                    <li><strong>Kota Malang:</strong> Cabai Rawit (LSTM), Cabai Merah Keriting (LSTM), dan Bawang Merah (BiLSTM).</li>
+                                    <li><strong>Kota Surabaya:</strong> Cabai Rawit (LSTM, lag suhu 60h), Cabai Merah Keriting (LSTM, lag suhu 28h), dan Bawang Merah (BiLSTM, lag suhu 60h).</li>
+                                    <li><strong>Kota Malang:</strong> Cabai Rawit (LSTM, lag kelembapan 60h), Cabai Merah Keriting (LSTM, lag curah hujan 21h), dan Bawang Merah (BiLSTM, lag suhu 60h).</li>
                                 </ul>
                                 <p class="text-secondary mb-3">
                                     Pemicu ini akan menjalankan inferensi 30 hari ke depan menggunakan bobot model terbaik pada data harga historis terbaru.
@@ -103,16 +103,16 @@
                                     <div class="mb-3">
                                         <label class="form-label">Horizon Prediksi</label>
                                         <select class="form-select" name="horizon" required>
-                                            <option value="30">30 hari</option>
+                                            <option value="30" selected>30 hari</option>
                                             <option value="7">7 hari</option>
-                                            <option value="1" selected>1 hari</option>
+                                            <option value="1">1 hari</option>
                                         </select>
                                     </div>
 
                                     <div class="mb-3">
                                         <label class="form-label">Strategi Training</label>
                                         <select class="form-select" name="strategi" required>
-                                            <option value="ST-1">ST-1 — 50 epoch</option>
+                                            <option value="ST-1" selected>ST-1 — 50 epoch</option>
                                             <option value="ST-2">ST-2 — 100 epoch</option>
                                             <option value="ST-3">ST-3 — 100 epoch, patience 5</option>
                                         </select>
@@ -462,23 +462,23 @@
         })();
     </script>
     <script>
-        // Tuning champion per wilayah × komoditas × arsitektur
-        // Sesuai hasil riset multi-seed (predict_daily.py)
+        // Konfigurasi champion per wilayah × komoditas (ST-1 50 epoch + lag cuaca optimal + best seed)
+        // Sesuai model_registry.json dan hasil eksperimen 3 model ST-1
         const CHAMPION_INFO = {
             // Kota Surabaya (w37)
-            '37-1': { model: 'GRU',    info: 'GRU · window 14 · LR 0.001 · dropout 0.1 · fitur: harga + kalender' },
-            '37-2': { model: 'LSTM',   info: 'LSTM · window 21 · LR 0.01 · dropout 0.4 · fitur: harga saja' },
-            '37-3': { model: 'BiLSTM', info: 'BiLSTM · window 35 · LR 0.01 · dropout 0.3 · fitur: harga + kalender' },
+            '37-1': { model: 'LSTM',   info: 'LSTM · ST-1 (50 ep) · window 28 · LR 0.01 · dropout 0.3 · harga+kalender+lag (suhu 60h) · seed 24' },
+            '37-2': { model: 'LSTM',   info: 'LSTM · ST-1 (50 ep) · window 28 · LR 0.01 · dropout 0.3 · harga+kalender+lag (suhu 28h) · seed 10' },
+            '37-3': { model: 'BiLSTM', info: 'BiLSTM · ST-1 (50 ep) · window 28 · LR 0.01 · dropout 0.3 · harga+cuaca+lag (suhu 60h) · seed 42' },
             // Kota Malang (w32)
-            '32-1': { model: 'LSTM',   info: 'LSTM · window 14 · LR 0.001 · dropout 0.1 · fitur: harga + cuaca' },
-            '32-2': { model: 'LSTM',   info: 'LSTM · window 21 · LR 0.01 · dropout 0.4 · fitur: harga + cuaca' },
-            '32-3': { model: 'BiLSTM', info: 'BiLSTM · window 35 · LR 0.01 · dropout 0.3 · fitur: harga saja' },
+            '32-1': { model: 'LSTM',   info: 'LSTM · ST-1 (50 ep) · window 28 · LR 0.01 · dropout 0.3 · harga+kalender+lag (kelembapan 60h) · seed 6' },
+            '32-2': { model: 'LSTM',   info: 'LSTM · ST-1 (50 ep) · window 28 · LR 0.01 · dropout 0.3 · harga+kalender+lag (curah_hujan 21h) · seed 42' },
+            '32-3': { model: 'BiLSTM', info: 'BiLSTM · ST-1 (50 ep) · window 28 · LR 0.01 · dropout 0.3 · harga+cuaca+lag (suhu 60h) · seed 6' },
         };
 
         const ARCH_INFO = {
-            LSTM:   '2 lapisan LSTM · optimizer Adam',
-            BiLSTM: '2 lapisan BiLSTM · optimizer Adam',
-            GRU:    '1 lapisan GRU · optimizer Adam',
+            LSTM:   '2 lapisan LSTM (100,100) · window 28 · LR 0.01 · dropout 0.3',
+            BiLSTM: '2 lapisan BiLSTM (100,100) · window 28 · LR 0.01 · dropout 0.3',
+            GRU:    '2 lapisan GRU (100,100) · window 28 · LR 0.01 · dropout 0.3',
         };
 
         const modelSel    = document.getElementById('select-model');

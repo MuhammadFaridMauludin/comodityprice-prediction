@@ -110,6 +110,26 @@ def jalankan_script(state, folder, daftar_script):
     finally:
         state["berjalan"] = False
 
+def _cari_konfigurasi_optimal(wilayah: int, komoditas: int, model: str):
+    """Ambil konfigurasi fitur+lag+seed optimal dari model_registry.json jika ada."""
+    reg_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "model_registry.json")
+    if not os.path.isfile(reg_path):
+        return None
+    try:
+        with open(reg_path, encoding="utf-8") as fh:
+            entries = json.load(fh)
+        for item in entries:
+            if (
+                int(item.get("id_wilayah", 0)) == int(wilayah)
+                and int(item.get("id_komoditas", 0)) == int(komoditas)
+                and item.get("nama_model") == model
+            ):
+                return item
+    except Exception:
+        return None
+    return None
+
+
 def jalankan_training(params: dict):
     try:
         command = [
@@ -123,8 +143,37 @@ def jalankan_training(params: dict):
             "--strategi", params["strategi"],
             "--target-mode", params["target_mode"],
             "--horizon", str(params["horizon"]),
+            "--window", "28",
+            "--lr", "0.01",
+            "--dropout", "0.3",
             "--no-save",
         ]
+
+        opt = _cari_konfigurasi_optimal(params["wilayah"], params["komoditas"], params["model"])
+        if opt:
+            feats = set(opt.get("features") or [])
+            has_cuaca = any(c in feats for c in ("suhu", "kelembapan", "curah_hujan"))
+            has_kal = "is_ramadan" in feats
+            if has_cuaca and has_kal:
+                fitur_mode = "semua+lag"
+            elif has_cuaca:
+                fitur_mode = "harga+cuaca+lag"
+            elif has_kal:
+                fitur_mode = "harga+kalender+lag"
+            else:
+                fitur_mode = "harga+lag"
+            command.extend(["--fitur", fitur_mode])
+            if opt.get("lag_days"):
+                command.append("--lag")
+                command.extend(str(d) for d in opt["lag_days"])
+            if opt.get("lag_param"):
+                command.append("--lag-param")
+                command.extend(opt["lag_param"])
+            stem = opt.get("model_file", "")
+            if "_seed" in stem:
+                seed_str = stem.rsplit("_seed", 1)[1].split(".")[0]
+                if seed_str.isdigit():
+                    command.extend(["--seed", seed_str])
 
         proses = subprocess.Popen(
             command,

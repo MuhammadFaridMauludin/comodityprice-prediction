@@ -2,7 +2,7 @@
 
 {{--
     Grafik garis serba guna (satu garis atau lebih).
-    $datasets = [['label' => 'Aktual', 'values' => [...], 'color' => '#1a5cff', 'dashed' => false], ...]
+    $datasets = [['label' => 'Aktual', 'values' => [...], 'color' => '#15803d', 'dashed' => false], ...]
     Digambar oleh partials/script.blade.php.
 --}}
 @php $id = $id ?? 'chart-'.\Illuminate\Support\Str::random(6); @endphp
@@ -23,7 +23,7 @@
             @foreach ($datasets as $d)
                 <li>
                     <i class="legend__line {{ ($d['dashed'] ?? false) ? 'legend__line--dashed' : '' }}"
-                       style="--c: {{ $d['color'] ?? '#1a5cff' }}"></i>
+                       style="--c: {{ $d['color'] ?? '#15803d' }}"></i>
                     {{ $d['label'] ?? '' }}
                 </li>
             @endforeach

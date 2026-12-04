@@ -39,7 +39,7 @@
             background: var(--card-bg, rgba(255, 255, 255, .62));
             border: 1px solid var(--card-border, rgba(255, 255, 255, .9));
             border-radius: var(--card-radius, 28px);
-            box-shadow: var(--card-shadow, 0 10px 30px rgba(26, 92, 255, .08));
+            box-shadow: var(--card-shadow, 0 10px 30px rgba(21, 128, 61, .08));
             backdrop-filter: blur(10px);
         }
 
@@ -51,8 +51,8 @@
             height: 44px;
             border-radius: 14px;
             color: #fff;
-            background: var(--primary, #1a5cff);
-            box-shadow: 0 6px 16px rgba(26, 92, 255, .28);
+            background: var(--primary, #15803d);
+            box-shadow: 0 6px 16px rgba(21, 128, 61, .28);
         }
 
         .insight__body {
@@ -83,8 +83,8 @@
             font-size: .72rem;
             font-weight: 600;
             letter-spacing: .04em;
-            color: var(--primary, #1a5cff);
-            background: rgba(26, 92, 255, .1);
+            color: var(--primary, #15803d);
+            background: rgba(21, 128, 61, .1);
         }
 
         .insight__text {

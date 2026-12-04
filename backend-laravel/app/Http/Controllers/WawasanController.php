@@ -27,8 +27,8 @@ class WawasanController extends Controller
         return view('wawasan.index', [
             'labels'   => $labels,
             'datasets' => [
-                ['label' => 'Beras Premium', 'values' => $beras, 'color' => '#1a5cff'],
-                ['label' => 'Cabai Merah',   'values' => $cabai, 'color' => '#22d3e6'],
+                ['label' => 'Beras Premium', 'values' => $beras, 'color' => '#15803d'],
+                ['label' => 'Cabai Merah',   'values' => $cabai, 'color' => '#10b981'],
             ],
             'gainers'  => $commodities->take(3)->all(),                       // 3 tertinggi
             'losers'   => $commodities->reverse()->take(3)->values()->all(),  // 3 terendah

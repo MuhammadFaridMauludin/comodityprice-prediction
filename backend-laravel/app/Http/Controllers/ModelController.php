@@ -24,7 +24,7 @@ class ModelController extends Controller
 
     private const CHAMPIONS = [
         37 => [
-            1 => 'GRU',
+            1 => 'LSTM',
             2 => 'LSTM',
             3 => 'BiLSTM',
         ],

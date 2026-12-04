@@ -15,7 +15,7 @@ document.querySelectorAll('canvas[data-line-chart]').forEach(function (canvas) {
                 return {
                     label: d.label || '',
                     data: d.values,
-                    borderColor: d.color || '#1a5cff',
+                    borderColor: d.color || '#15803d',
                     borderWidth: 3,
                     borderDash: d.dashed ? [6, 6] : [],
                     pointRadius: 0,

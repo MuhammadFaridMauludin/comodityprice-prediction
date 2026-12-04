@@ -45,11 +45,6 @@ public function index(Request $request)
         $forecastRows = collect();
         $modelName    = '-';
         $insightText  = null;
-        $firstRow = $forecastRows->first();
-        if ($firstRow) {
-            $modelName   = $firstRow->nama_model ?? '-';
-            $insightText = $firstRow->teks_insight;
-        }
         $terbaru = DB::table('evaluasi_model')
             ->where('id_komoditas', $active)
             ->where('id_wilayah', $wilayah)
@@ -89,9 +84,23 @@ public function index(Request $request)
 
             $firstRow = $forecastRows->first();
             if ($firstRow) {
-                $modelName = $firstRow->nama_model ?? '-';
-                $insightText = $firstRow->teks_insight; 
+                $modelName   = $firstRow->nama_model ?? '-';
+                $insightText = $forecastRows->first(fn ($r) => filled($r->teks_insight))?->teks_insight;
             }
+        }
+
+        // Fallback: jika workflow n8n menulis teks_insight di id_evaluasi lain
+        // untuk komoditas & wilayah yang sama, ambil insight forecast terbaru.
+        if (blank($insightText)) {
+            $insightText = DB::table('hasil_prediksi')
+                ->where('id_komoditas', $active)
+                ->where('id_wilayah', $wilayah)
+                ->where('jenis', 'forecast')
+                ->whereNotNull('teks_insight')
+                ->where('teks_insight', '!=', '')
+                ->orderByDesc('tanggal_prediksi')
+                ->orderByDesc('id_evaluasi')
+                ->value('teks_insight');
         }
         // dd($active, $komoditas[$active], $idEval, $forecastRows->first());
 //         dd(
@@ -142,8 +151,8 @@ public function index(Request $request)
             'modelName'   => $modelName,
             'labels'      => $labels,
             'datasets'    => [
-                ['label' => 'Aktual',   'values' => $actual,   'color' => '#1a5cff'],
-                ['label' => 'Prediksi', 'values' => $forecast, 'color' => '#22d3e6', 'dashed' => true],
+                ['label' => 'Aktual',   'values' => $actual,   'color' => '#15803d'],
+                ['label' => 'Prediksi', 'values' => $forecast, 'color' => '#10b981', 'dashed' => true],
             ],
             'rows'        => $rows,
             // TAMBAHAN: Kirim variabel insight ke view prediksi.index
@@ -158,7 +167,7 @@ public function index(Request $request)
 
     private const CHAMPIONS = [
         37 => [
-            1 => 'GRU',
+            1 => 'LSTM',
             2 => 'LSTM',
             3 => 'BiLSTM',
         ],

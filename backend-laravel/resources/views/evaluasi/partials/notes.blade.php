@@ -35,7 +35,7 @@
 
     <h3>Catatan</h3>
     <ul>
-        <li>Baris dengan latar biru muda pada tabel adalah model terbaik.</li>
+        <li>Baris dengan latar hijau muda pada tabel adalah model terbaik.</li>
         <li>Panjang batang pada diagram membandingkan nilai RMSE antar model. Batang yang lebih pendek menandakan
             kesalahan yang lebih kecil.</li>
     </ul>

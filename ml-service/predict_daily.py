@@ -1,3 +1,4 @@
+import json
 import os
 import sys
 from datetime import datetime, timedelta
@@ -23,256 +24,9 @@ DB = dict(
 
 SAVED_MODELS_DIR = ROOT / "saved_models"
 
-# 18 Models (9 Surabaya w37 + 9 Malang w32)
-ALL_MODELS = [
-    # ==================== KOTA SURABAYA (ID 37) ====================
-    # K1 - Cabai Rawit Merah (w37)
-    {
-        "id_wilayah": 37,
-        "id_komoditas": 1,
-        "id_model": 3,  # GRU (Champion)
-        "id_evaluasi": 29,
-        "window": 14,
-        "features": ["harga", "is_ramadan", "pre_eid", "is_adha", "is_nataru"],
-        "target_mode": "difference",
-        "horizon": 30,
-        "model_file": "K03_k1_w37_target-difference_win14_h30_lr0.001_dr0.1_d0_fharga+kalender_seed38.keras",
-        "x_scaler_file": "K03_k1_w37_target-difference_win14_h30_lr0.001_dr0.1_d0_fharga+kalender_seed38_x_scaler.pkl",
-        "y_scaler_file": "K03_k1_w37_target-difference_win14_h30_lr0.001_dr0.1_d0_fharga+kalender_seed38_y_scaler.pkl",
-    },
-    {
-        "id_wilayah": 37,
-        "id_komoditas": 1,
-        "id_model": 2,  # BiLSTM
-        "id_evaluasi": 32,
-        "window": 21,
-        "features": ["harga", "is_ramadan", "pre_eid", "is_adha", "is_nataru"],
-        "target_mode": "difference",
-        "horizon": 30,
-        "model_file": "K02_k1_w37_target-difference_win21_h30_lr0.01_dr0.4_d0_fharga+kalender_seed24.keras",
-        "x_scaler_file": "K02_k1_w37_target-difference_win21_h30_lr0.01_dr0.4_d0_fharga+kalender_seed24_x_scaler.pkl",
-        "y_scaler_file": "K02_k1_w37_target-difference_win21_h30_lr0.01_dr0.4_d0_fharga+kalender_seed24_y_scaler.pkl",
-    },
-    {
-        "id_wilayah": 37,
-        "id_komoditas": 1,
-        "id_model": 1,  # LSTM
-        "id_evaluasi": 33,
-        "window": 35,
-        "features": ["harga", "is_ramadan", "pre_eid", "is_adha", "is_nataru"],
-        "target_mode": "difference",
-        "horizon": 30,
-        "model_file": "K01_k1_w37_target-difference_win35_h30_lr0.01_dr0.3_d0_fharga+kalender_seed38.keras",
-        "x_scaler_file": "K01_k1_w37_target-difference_win35_h30_lr0.01_dr0.3_d0_fharga+kalender_seed38_x_scaler.pkl",
-        "y_scaler_file": "K01_k1_w37_target-difference_win35_h30_lr0.01_dr0.3_d0_fharga+kalender_seed38_y_scaler.pkl",
-    },
-
-    # K2 - Cabai Merah Keriting (w37)
-    {
-        "id_wilayah": 37,
-        "id_komoditas": 2,
-        "id_model": 1,  # LSTM (Champion)
-        "id_evaluasi": 30,
-        "window": 35,
-        "features": ["harga"],
-        "target_mode": "difference",
-        "horizon": 30,
-        "model_file": "K01_k2_w37_target-difference_win35_h30_lr0.01_dr0.3_d0_fharga_seed38.keras",
-        "x_scaler_file": "K01_k2_w37_target-difference_win35_h30_lr0.01_dr0.3_d0_fharga_seed38_x_scaler.pkl",
-        "y_scaler_file": "K01_k2_w37_target-difference_win35_h30_lr0.01_dr0.3_d0_fharga_seed38_y_scaler.pkl",
-    },
-    {
-        "id_wilayah": 37,
-        "id_komoditas": 2,
-        "id_model": 2,  # BiLSTM
-        "id_evaluasi": 34,
-        "window": 21,
-        "features": ["harga"],
-        "target_mode": "difference",
-        "horizon": 30,
-        "model_file": "K02_k2_w37_target-difference_win21_h30_lr0.01_dr0.4_d0_fharga_seed6.keras",
-        "x_scaler_file": "K02_k2_w37_target-difference_win21_h30_lr0.01_dr0.4_d0_fharga_seed6_x_scaler.pkl",
-        "y_scaler_file": "K02_k2_w37_target-difference_win21_h30_lr0.01_dr0.4_d0_fharga_seed6_y_scaler.pkl",
-    },
-    {
-        "id_wilayah": 37,
-        "id_komoditas": 2,
-        "id_model": 3,  # GRU
-        "id_evaluasi": 35,
-        "window": 14,
-        "features": ["harga"],
-        "target_mode": "difference",
-        "horizon": 30,
-        "model_file": "K03_k2_w37_target-difference_win14_h30_lr0.001_dr0.1_d0_fharga_seed42.keras",
-        "x_scaler_file": "K03_k2_w37_target-difference_win14_h30_lr0.001_dr0.1_d0_fharga_seed42_x_scaler.pkl",
-        "y_scaler_file": "K03_k2_w37_target-difference_win14_h30_lr0.001_dr0.1_d0_fharga_seed42_y_scaler.pkl",
-    },
-
-    # K3 - Bawang Merah (w37)
-    {
-        "id_wilayah": 37,
-        "id_komoditas": 3,
-        "id_model": 2,  # BiLSTM (Champion)
-        "id_evaluasi": 31,
-        "window": 21,
-        "features": ["harga"],
-        "target_mode": "difference",
-        "horizon": 30,
-        "model_file": "K02_k3_w37_target-difference_win21_h30_lr0.01_dr0.4_d0_fharga_seed38.keras",
-        "x_scaler_file": "K02_k3_w37_target-difference_win21_h30_lr0.01_dr0.4_d0_fharga_seed38_x_scaler.pkl",
-        "y_scaler_file": "K02_k3_w37_target-difference_win21_h30_lr0.01_dr0.4_d0_fharga_seed38_y_scaler.pkl",
-    },
-    {
-        "id_wilayah": 37,
-        "id_komoditas": 3,
-        "id_model": 3,  # GRU
-        "id_evaluasi": 36,
-        "window": 14,
-        "features": ["harga"],
-        "target_mode": "difference",
-        "horizon": 30,
-        "model_file": "K03_k3_w37_target-difference_win14_h30_lr0.001_dr0.1_d0_fharga_seed38.keras",
-        "x_scaler_file": "K03_k3_w37_target-difference_win14_h30_lr0.001_dr0.1_d0_fharga_seed38_x_scaler.pkl",
-        "y_scaler_file": "K03_k3_w37_target-difference_win14_h30_lr0.001_dr0.1_d0_fharga_seed38_y_scaler.pkl",
-    },
-    {
-        "id_wilayah": 37,
-        "id_komoditas": 3,
-        "id_model": 1,  # LSTM
-        "id_evaluasi": 37,
-        "window": 35,
-        "features": ["harga"],
-        "target_mode": "difference",
-        "horizon": 30,
-        "model_file": "K01_k3_w37_target-difference_win35_h30_lr0.01_dr0.3_d0_fharga_seed38.keras",
-        "x_scaler_file": "K01_k3_w37_target-difference_win35_h30_lr0.01_dr0.3_d0_fharga_seed38_x_scaler.pkl",
-        "y_scaler_file": "K01_k3_w37_target-difference_win35_h30_lr0.01_dr0.3_d0_fharga_seed38_y_scaler.pkl",
-    },
-
-    # ==================== KOTA MALANG (ID 32) ====================
-    # K1 - Cabai Rawit Merah (w32)
-    {
-        "id_wilayah": 32,
-        "id_komoditas": 1,
-        "id_model": 1,  # LSTM (Champion)
-        "id_evaluasi": 38,
-        "window": 35,
-        "features": ["harga", "suhu", "kelembapan", "curah_hujan"],
-        "target_mode": "difference",
-        "horizon": 30,
-        "model_file": "K01_k1_w32_target-difference_win35_h30_lr0.01_dr0.3_d0_fharga+cuaca_seed38.keras",
-        "x_scaler_file": "K01_k1_w32_target-difference_win35_h30_lr0.01_dr0.3_d0_fharga+cuaca_seed38_x_scaler.pkl",
-        "y_scaler_file": "K01_k1_w32_target-difference_win35_h30_lr0.01_dr0.3_d0_fharga+cuaca_seed38_y_scaler.pkl",
-    },
-    {
-        "id_wilayah": 32,
-        "id_komoditas": 1,
-        "id_model": 2,  # BiLSTM
-        "id_evaluasi": 41,
-        "window": 21,
-        "features": ["harga", "suhu", "kelembapan", "curah_hujan"],
-        "target_mode": "difference",
-        "horizon": 30,
-        "model_file": "K02_k1_w32_target-difference_win21_h30_lr0.01_dr0.4_d0_fharga+cuaca_seed6.keras",
-        "x_scaler_file": "K02_k1_w32_target-difference_win21_h30_lr0.01_dr0.4_d0_fharga+cuaca_seed6_x_scaler.pkl",
-        "y_scaler_file": "K02_k1_w32_target-difference_win21_h30_lr0.01_dr0.4_d0_fharga+cuaca_seed6_y_scaler.pkl",
-    },
-    {
-        "id_wilayah": 32,
-        "id_komoditas": 1,
-        "id_model": 3,  # GRU
-        "id_evaluasi": 42,
-        "window": 14,
-        "features": ["harga", "suhu", "kelembapan", "curah_hujan"],
-        "target_mode": "difference",
-        "horizon": 30,
-        "model_file": "K03_k1_w32_target-difference_win14_h30_lr0.001_dr0.1_d0_fharga+cuaca_seed42.keras",
-        "x_scaler_file": "K03_k1_w32_target-difference_win14_h30_lr0.001_dr0.1_d0_fharga+cuaca_seed42_x_scaler.pkl",
-        "y_scaler_file": "K03_k1_w32_target-difference_win14_h30_lr0.001_dr0.1_d0_fharga+cuaca_seed42_y_scaler.pkl",
-    },
-
-    # K2 - Cabai Merah Keriting (w32)
-    {
-        "id_wilayah": 32,
-        "id_komoditas": 2,
-        "id_model": 1,  # LSTM (Champion)
-        "id_evaluasi": 39,
-        "window": 35,
-        "features": ["harga", "suhu", "kelembapan", "curah_hujan"],
-        "target_mode": "difference",
-        "horizon": 30,
-        "model_file": "K01_k2_w32_target-difference_win35_h30_lr0.01_dr0.3_d0_fharga+cuaca_seed6.keras",
-        "x_scaler_file": "K01_k2_w32_target-difference_win35_h30_lr0.01_dr0.3_d0_fharga+cuaca_seed6_x_scaler.pkl",
-        "y_scaler_file": "K01_k2_w32_target-difference_win35_h30_lr0.01_dr0.3_d0_fharga+cuaca_seed6_y_scaler.pkl",
-    },
-    {
-        "id_wilayah": 32,
-        "id_komoditas": 2,
-        "id_model": 2,  # BiLSTM
-        "id_evaluasi": 43,
-        "window": 21,
-        "features": ["harga", "suhu", "kelembapan", "curah_hujan"],
-        "target_mode": "difference",
-        "horizon": 30,
-        "model_file": "K02_k2_w32_target-difference_win21_h30_lr0.01_dr0.4_d0_fharga+cuaca_seed42.keras",
-        "x_scaler_file": "K02_k2_w32_target-difference_win21_h30_lr0.01_dr0.4_d0_fharga+cuaca_seed42_x_scaler.pkl",
-        "y_scaler_file": "K02_k2_w32_target-difference_win21_h30_lr0.01_dr0.4_d0_fharga+cuaca_seed42_y_scaler.pkl",
-    },
-    {
-        "id_wilayah": 32,
-        "id_komoditas": 2,
-        "id_model": 3,  # GRU
-        "id_evaluasi": 44,
-        "window": 14,
-        "features": ["harga", "suhu", "kelembapan", "curah_hujan"],
-        "target_mode": "difference",
-        "horizon": 30,
-        "model_file": "K03_k2_w32_target-difference_win14_h30_lr0.001_dr0.1_d0_fharga+cuaca_seed42.keras",
-        "x_scaler_file": "K03_k2_w32_target-difference_win14_h30_lr0.001_dr0.1_d0_fharga+cuaca_seed42_x_scaler.pkl",
-        "y_scaler_file": "K03_k2_w32_target-difference_win14_h30_lr0.001_dr0.1_d0_fharga+cuaca_seed42_y_scaler.pkl",
-    },
-
-    # K3 - Bawang Merah (w32)
-    {
-        "id_wilayah": 32,
-        "id_komoditas": 3,
-        "id_model": 1,  # LSTM
-        "id_evaluasi": 46,
-        "window": 35,
-        "features": ["harga"],
-        "target_mode": "difference",
-        "horizon": 30,
-        "model_file": "K01_k3_w32_target-difference_win35_h30_lr0.01_dr0.3_d0_fharga_seed24.keras",
-        "x_scaler_file": "K01_k3_w32_target-difference_win35_h30_lr0.01_dr0.3_d0_fharga_seed24_x_scaler.pkl",
-        "y_scaler_file": "K01_k3_w32_target-difference_win35_h30_lr0.01_dr0.3_d0_fharga_seed24_y_scaler.pkl",
-    },
-    {
-        "id_wilayah": 32,
-        "id_komoditas": 3,
-        "id_model": 2,  # BiLSTM (Champion)
-        "id_evaluasi": 40,
-        "window": 21,
-        "features": ["harga"],
-        "target_mode": "difference",
-        "horizon": 30,
-        "model_file": "K02_k3_w32_target-difference_win21_h30_lr0.01_dr0.4_d0_fharga_seed10.keras",
-        "x_scaler_file": "K02_k3_w32_target-difference_win21_h30_lr0.01_dr0.4_d0_fharga_seed10_x_scaler.pkl",
-        "y_scaler_file": "K02_k3_w32_target-difference_win21_h30_lr0.01_dr0.4_d0_fharga_seed10_y_scaler.pkl",
-    },
-    {
-        "id_wilayah": 32,
-        "id_komoditas": 3,
-        "id_model": 3,  # GRU
-        "id_evaluasi": 45,
-        "window": 14,
-        "features": ["harga"],
-        "target_mode": "difference",
-        "horizon": 30,
-        "model_file": "K03_k3_w32_target-difference_win14_h30_lr0.001_dr0.1_d0_fharga_seed6.keras",
-        "x_scaler_file": "K03_k3_w32_target-difference_win14_h30_lr0.001_dr0.1_d0_fharga_seed6_x_scaler.pkl",
-        "y_scaler_file": "K03_k3_w32_target-difference_win14_h30_lr0.001_dr0.1_d0_fharga_seed6_y_scaler.pkl",
-    },
-]
+# 18 model (9 Surabaya w37 + 9 Malang w32): seed terbaik per model dengan lag cuaca terbaik.
+# Daftar dibuat oleh training/deploy_best_seed_models.py.
+ALL_MODELS = json.loads((ROOT / "model_registry.json").read_text(encoding="utf-8"))
 
 sys.path.insert(0, str(ROOT / "training"))
 from calendar_features import calendar_features
@@ -313,7 +67,7 @@ def run_daily_prediction():
         df_full = df_harga.copy()
 
         # 2a. Tambah cuaca jika dibutuhkan
-        if any(f in c["features"] for f in ["suhu", "kelembapan", "curah_hujan"]):
+        if any(f.split("_lag")[0] in ["suhu", "kelembapan", "curah_hujan"] for f in c["features"]):
             cur.execute(
                 "SELECT tanggal, suhu, kelembapan, curah_hujan FROM data_cuacaharian "
                 "WHERE id_komoditas = %s ORDER BY tanggal ASC",
@@ -327,6 +81,17 @@ def run_daily_prediction():
                 for col in ["suhu", "kelembapan", "curah_hujan"]:
                     df_cuaca[col] = df_cuaca[col].astype(float)
                 df_full = df_full.join(df_cuaca, how="left").ffill().bfill()
+
+                # Fitur lag cuaca: nilai k hari sebelumnya, sama seperti saat training.
+                w_harian = df_cuaca.reindex(
+                    pd.date_range(df_cuaca.index.min(), df_full.index.max(), freq="D")
+                ).ffill()
+                for p in c.get("lag_param") or []:
+                    for k in c.get("lag_days") or []:
+                        df_full[f"{p}_lag{k}"] = w_harian[p].shift(k).reindex(df_full.index)
+                lag_cols = [f for f in c["features"] if "_lag" in f]
+                if lag_cols:
+                    df_full[lag_cols] = df_full[lag_cols].ffill().bfill()
 
         # 2b. Tambah kalender jika dibutuhkan
         if "is_ramadan" in c["features"]:

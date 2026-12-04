@@ -114,10 +114,15 @@
               </div> --}}
             </div>
             <div class="nav-item dropdown">
+                @php
+                    $userKey = (string) (auth()->id() ?? auth()->user()?->email ?? auth()->user()?->name ?? 'admin');
+                    $avatarIdx = (abs(crc32($userKey)) % 9) + 1;
+                    $avatarUrl = asset(sprintf('images/avatars/admin-%02d.png', $avatarIdx));
+                @endphp
                 <a href="#" class="nav-link d-flex lh-1 text-reset p-0" data-bs-toggle="dropdown"
                     aria-label="Open user menu">
-                    <span class="avatar avatar-sm"
-                        style="background-image: url('{{ asset('assets/img/nophoto.jpg') }}')"></span>
+                    <img src="{{ $avatarUrl }}" alt="Avatar" width="34" height="34"
+                        style="object-fit: contain; display: block;">
                     <div class="d-none d-xl-block ps-2">
                         <div>{{ auth()->user()->name }}</div>
                         <div class="mt-1 small text-secondary">Administrator</div>
@@ -157,7 +162,7 @@
             text: "Anda yakin ingin keluar?",
             icon: "warning",
             showCancelButton: true,
-            confirmButtonColor: "#3085d6",
+            confirmButtonColor: "#15803d",
             cancelButtonColor: "#d33",
             confirmButtonText: "Ya, logout",
             cancelButtonText: "Batal"

@@ -1,8 +1,15 @@
 /* Melembutkan komponen Tabler. Dimuat SETELAH tabler.min.css. */
 :root {
+    --tblr-primary: #15803d;
+    --tblr-primary-rgb: 21, 128, 61;
+    --tblr-primary-darken: #166534;
+    --tblr-primary-lt: #dcfce7;
+    --tblr-primary-lt-rgb: 220, 252, 231;
+    --tblr-link-color: #15803d;
+    --tblr-link-hover-color: #166534;
     --tblr-border-radius: .75rem;
     --tblr-border-radius-lg: 1rem;
-    --admin-shadow: 0 6px 24px rgba(30, 64, 120, .08);
+    --admin-shadow: 0 6px 24px rgba(20, 110, 60, .08);
 }
 
 /* Kartu */
@@ -11,11 +18,32 @@
 .card-title { font-weight: 700; }
 .card-footer { background: transparent; border-top-color: var(--tblr-border-color-translucent); }
 .card-stat { transition: transform .15s ease, box-shadow .15s ease; }
-.card-stat:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(30, 64, 120, .14); }
+.card-stat:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(20, 110, 60, .14); }
 
-/* Tombol berbentuk pil */
+/* Tombol berbentuk pil + warna primary hijau */
 .btn { --tblr-btn-border-radius: 999px; font-weight: 600; }
 .btn:not(.btn-icon) { --tblr-btn-padding-x: 1.1rem; }
+.btn-primary {
+    --tblr-btn-bg: #15803d;
+    --tblr-btn-border-color: #15803d;
+    --tblr-btn-hover-bg: #166534;
+    --tblr-btn-hover-border-color: #166534;
+    --tblr-btn-active-bg: #14532d;
+    --tblr-btn-active-border-color: #14532d;
+}
+.btn-outline-primary {
+    --tblr-btn-color: #15803d;
+    --tblr-btn-border-color: #15803d;
+    --tblr-btn-hover-bg: #15803d;
+    --tblr-btn-hover-border-color: #15803d;
+    --tblr-btn-active-bg: #166534;
+    --tblr-btn-active-border-color: #166534;
+}
+.bg-primary-lt { background-color: #dcfce7 !important; color: #15803d !important; }
+.text-primary { color: #15803d !important; }
+.form-check-input:checked { background-color: #15803d; border-color: #15803d; }
+.page-item.active .page-link { background-color: #15803d; border-color: #15803d; }
+.nav-tabs .nav-link.active { border-top-color: #15803d; color: #15803d; }
 
 /* Form */
 .form-control, .form-select { border-radius: .75rem; }
@@ -32,6 +60,26 @@
 .dropdown-menu { border-radius: .85rem; border-color: var(--tblr-border-color-translucent); box-shadow: var(--admin-shadow); }
 .navbar-vertical .nav-link { border-radius: .75rem; margin-inline: .5rem; }
 
+/* Sidebar Admin Hijau */
+.navbar-vertical.navbar-expand-lg[data-bs-theme="dark"] {
+    background: linear-gradient(180deg, #14532d 0%, #0f3f23 100%) !important;
+    border-right-color: rgba(255, 255, 255, .08);
+}
+.navbar-vertical .navbar-nav .nav-link {
+    color: rgba(255, 255, 255, .82);
+}
+.navbar-vertical .navbar-nav .nav-item.active .nav-link,
+.navbar-vertical .navbar-nav .nav-link:hover {
+    background-color: rgba(255, 255, 255, .14) !important;
+    color: #ffffff !important;
+}
+.navbar-vertical .navbar-nav .nav-link .nav-link-icon,
+.navbar-vertical .navbar-nav .nav-link .nav-link-icon i,
+.navbar-vertical .navbar-nav .nav-link .nav-link-icon svg {
+    color: #ffffff !important;
+    opacity: 1 !important;
+}
+
 /* Kartu status di dalam kartu lain */
 .stat-tile { border: 1px solid var(--tblr-border-color-translucent); border-radius: 1rem; background: var(--tblr-bg-surface-secondary); }
 
@@ -40,7 +88,7 @@
     --tblr-gutter-y: 1rem;
 }
 
-/* Nav Pills ala Data Management dengan warna biru yang terlihat jelas */
+/* Nav Pills ala Data Management dengan warna hijau yang terlihat jelas */
 .nav-pills .nav-link {
     border-radius: .75rem;
     padding: .5rem 1.15rem;
@@ -49,15 +97,15 @@
     transition: all .2s ease;
 }
 .nav-pills .nav-link:hover {
-    color: #0b5ed7;
-    background-color: rgba(32, 107, 196, .08);
+    color: #15803d;
+    background-color: rgba(21, 128, 61, .08);
 }
 .nav-pills .nav-link.active {
-    background-color: #e0ecfb !important;
-    color: #0956b5 !important;
+    background-color: #dcfce7 !important;
+    color: #166534 !important;
     font-weight: 600;
-    border: 1px solid rgba(11, 94, 215, .25);
-    box-shadow: 0 1px 3px rgba(11, 94, 215, .08);
+    border: 1px solid rgba(21, 128, 61, .25);
+    box-shadow: 0 1px 3px rgba(21, 128, 61, .08);
 }
 
 .page-body {

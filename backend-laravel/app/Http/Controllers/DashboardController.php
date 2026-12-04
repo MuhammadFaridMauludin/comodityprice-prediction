@@ -23,7 +23,7 @@ class DashboardController extends Controller
     ];
     public const CHAMPIONS = [
         37 => [
-            1 => 'GRU',
+            1 => 'LSTM',
             2 => 'LSTM',
             3 => 'BiLSTM',
         ],
@@ -192,7 +192,7 @@ class DashboardController extends Controller
         'utama'              => $utama,
         'prediction'         => $prediction,
         'labels'             => $labels,
-        'datasets'           => [['label' => 'Harga', 'values' => $values, 'color' => '#1a5cff']],
+        'datasets'           => [['label' => 'Harga', 'values' => $values, 'color' => '#15803d']],
         'commodities'        => $commodities,
         'fluktuasiTertinggi' => $fluktuasiTertinggi,
         'links'              => $links,
@@ -280,25 +280,32 @@ class DashboardController extends Controller
         ];
     }
 
-    /** Ping Open-Meteo, di-cache 5 menit supaya dashboard tidak lambat. */
+    /** Ping Open-Meteo, di-cache 5 menit jika sukses (15 detik jika gagal). */
     private function statusOpenMeteo(): array
     {
-        $hasil = Cache::remember('pipeline.open_meteo', 300, function () {
+        $hasil = Cache::get('pipeline.open_meteo');
+
+        if ($hasil === null) {
             $mulai = microtime(true);
 
             try {
-                $res = Http::timeout(8)->get('https://api.open-meteo.com/v1/forecast', [
-                    'latitude'  => -7.25,
-                    'longitude' => 112.75,
-                    'current'   => 'temperature_2m',
-                ]);
+                $res = Http::withOptions(['force_ip_resolve' => 'v4'])
+                    ->connectTimeout(5)
+                    ->timeout(10)
+                    ->retry(3, 400)
+                    ->get('https://api.open-meteo.com/v1/forecast', [
+                        'latitude'  => -7.25,
+                        'longitude' => 112.75,
+                        'current'   => 'temperature_2m',
+                    ]);
                 $ok = $res->successful();
             } catch (\Throwable $e) {
                 $ok = false;
             }
 
-            return ['ok' => $ok, 'detik' => round(microtime(true) - $mulai, 1)];
-        });
+            $hasil = ['ok' => $ok, 'detik' => round(microtime(true) - $mulai, 1)];
+            Cache::put('pipeline.open_meteo', $hasil, $ok ? 300 : 15);
+        }
 
         if (!$hasil['ok']) {
             [$value, $color] = ['Gagal', 'red'];

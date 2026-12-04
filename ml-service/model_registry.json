@@ -1,0 +1,482 @@
+[
+  {
+    "id_wilayah": 32,
+    "id_komoditas": 1,
+    "id_model": 2,
+    "nama_model": "BiLSTM",
+    "id_evaluasi": 65,
+    "window": 28,
+    "features": [
+      "harga",
+      "is_ramadan",
+      "pre_eid",
+      "is_adha",
+      "is_nataru",
+      "kelembapan_lag60"
+    ],
+    "lag_days": [
+      60
+    ],
+    "lag_param": [
+      "kelembapan"
+    ],
+    "target_mode": "difference",
+    "horizon": 30,
+    "model_file": "K02_k1_w32_target-difference_win28_h30_lr0.01_dr0.3_d0_fharga+kalender+lag_lag60_lpkelembapan_seed38.keras",
+    "x_scaler_file": "K02_k1_w32_target-difference_win28_h30_lr0.01_dr0.3_d0_fharga+kalender+lag_lag60_lpkelembapan_seed38_x_scaler.pkl",
+    "y_scaler_file": "K02_k1_w32_target-difference_win28_h30_lr0.01_dr0.3_d0_fharga+kalender+lag_lag60_lpkelembapan_seed38_y_scaler.pkl"
+  },
+  {
+    "id_wilayah": 32,
+    "id_komoditas": 1,
+    "id_model": 3,
+    "nama_model": "GRU",
+    "id_evaluasi": 66,
+    "window": 28,
+    "features": [
+      "harga",
+      "is_ramadan",
+      "pre_eid",
+      "is_adha",
+      "is_nataru",
+      "kelembapan_lag60"
+    ],
+    "lag_days": [
+      60
+    ],
+    "lag_param": [
+      "kelembapan"
+    ],
+    "target_mode": "difference",
+    "horizon": 30,
+    "model_file": "K03_k1_w32_target-difference_win28_h30_lr0.01_dr0.3_d0_fharga+kalender+lag_lag60_lpkelembapan_seed42.keras",
+    "x_scaler_file": "K03_k1_w32_target-difference_win28_h30_lr0.01_dr0.3_d0_fharga+kalender+lag_lag60_lpkelembapan_seed42_x_scaler.pkl",
+    "y_scaler_file": "K03_k1_w32_target-difference_win28_h30_lr0.01_dr0.3_d0_fharga+kalender+lag_lag60_lpkelembapan_seed42_y_scaler.pkl"
+  },
+  {
+    "id_wilayah": 32,
+    "id_komoditas": 1,
+    "id_model": 1,
+    "nama_model": "LSTM",
+    "id_evaluasi": 67,
+    "window": 28,
+    "features": [
+      "harga",
+      "is_ramadan",
+      "pre_eid",
+      "is_adha",
+      "is_nataru",
+      "kelembapan_lag60"
+    ],
+    "lag_days": [
+      60
+    ],
+    "lag_param": [
+      "kelembapan"
+    ],
+    "target_mode": "difference",
+    "horizon": 30,
+    "model_file": "K01_k1_w32_target-difference_win28_h30_lr0.01_dr0.3_d0_fharga+kalender+lag_lag60_lpkelembapan_seed6.keras",
+    "x_scaler_file": "K01_k1_w32_target-difference_win28_h30_lr0.01_dr0.3_d0_fharga+kalender+lag_lag60_lpkelembapan_seed6_x_scaler.pkl",
+    "y_scaler_file": "K01_k1_w32_target-difference_win28_h30_lr0.01_dr0.3_d0_fharga+kalender+lag_lag60_lpkelembapan_seed6_y_scaler.pkl"
+  },
+  {
+    "id_wilayah": 32,
+    "id_komoditas": 2,
+    "id_model": 2,
+    "nama_model": "BiLSTM",
+    "id_evaluasi": 68,
+    "window": 28,
+    "features": [
+      "harga",
+      "is_ramadan",
+      "pre_eid",
+      "is_adha",
+      "is_nataru",
+      "curah_hujan_lag21"
+    ],
+    "lag_days": [
+      21
+    ],
+    "lag_param": [
+      "curah_hujan"
+    ],
+    "target_mode": "difference",
+    "horizon": 30,
+    "model_file": "K02_k2_w32_target-difference_win28_h30_lr0.01_dr0.3_d0_fharga+kalender+lag_lag21_lpcurah_hujan_seed42.keras",
+    "x_scaler_file": "K02_k2_w32_target-difference_win28_h30_lr0.01_dr0.3_d0_fharga+kalender+lag_lag21_lpcurah_hujan_seed42_x_scaler.pkl",
+    "y_scaler_file": "K02_k2_w32_target-difference_win28_h30_lr0.01_dr0.3_d0_fharga+kalender+lag_lag21_lpcurah_hujan_seed42_y_scaler.pkl"
+  },
+  {
+    "id_wilayah": 32,
+    "id_komoditas": 2,
+    "id_model": 3,
+    "nama_model": "GRU",
+    "id_evaluasi": 69,
+    "window": 28,
+    "features": [
+      "harga",
+      "is_ramadan",
+      "pre_eid",
+      "is_adha",
+      "is_nataru",
+      "curah_hujan_lag21"
+    ],
+    "lag_days": [
+      21
+    ],
+    "lag_param": [
+      "curah_hujan"
+    ],
+    "target_mode": "difference",
+    "horizon": 30,
+    "model_file": "K03_k2_w32_target-difference_win28_h30_lr0.01_dr0.3_d0_fharga+kalender+lag_lag21_lpcurah_hujan_seed6.keras",
+    "x_scaler_file": "K03_k2_w32_target-difference_win28_h30_lr0.01_dr0.3_d0_fharga+kalender+lag_lag21_lpcurah_hujan_seed6_x_scaler.pkl",
+    "y_scaler_file": "K03_k2_w32_target-difference_win28_h30_lr0.01_dr0.3_d0_fharga+kalender+lag_lag21_lpcurah_hujan_seed6_y_scaler.pkl"
+  },
+  {
+    "id_wilayah": 32,
+    "id_komoditas": 2,
+    "id_model": 1,
+    "nama_model": "LSTM",
+    "id_evaluasi": 70,
+    "window": 28,
+    "features": [
+      "harga",
+      "is_ramadan",
+      "pre_eid",
+      "is_adha",
+      "is_nataru",
+      "curah_hujan_lag21"
+    ],
+    "lag_days": [
+      21
+    ],
+    "lag_param": [
+      "curah_hujan"
+    ],
+    "target_mode": "difference",
+    "horizon": 30,
+    "model_file": "K01_k2_w32_target-difference_win28_h30_lr0.01_dr0.3_d0_fharga+kalender+lag_lag21_lpcurah_hujan_seed42.keras",
+    "x_scaler_file": "K01_k2_w32_target-difference_win28_h30_lr0.01_dr0.3_d0_fharga+kalender+lag_lag21_lpcurah_hujan_seed42_x_scaler.pkl",
+    "y_scaler_file": "K01_k2_w32_target-difference_win28_h30_lr0.01_dr0.3_d0_fharga+kalender+lag_lag21_lpcurah_hujan_seed42_y_scaler.pkl"
+  },
+  {
+    "id_wilayah": 32,
+    "id_komoditas": 3,
+    "id_model": 2,
+    "nama_model": "BiLSTM",
+    "id_evaluasi": 71,
+    "window": 28,
+    "features": [
+      "harga",
+      "suhu",
+      "kelembapan",
+      "curah_hujan",
+      "suhu_lag60"
+    ],
+    "lag_days": [
+      60
+    ],
+    "lag_param": [
+      "suhu"
+    ],
+    "target_mode": "difference",
+    "horizon": 30,
+    "model_file": "K02_k3_w32_target-difference_win28_h30_lr0.01_dr0.3_d0_fharga+cuaca+lag_lag60_lpsuhu_seed6.keras",
+    "x_scaler_file": "K02_k3_w32_target-difference_win28_h30_lr0.01_dr0.3_d0_fharga+cuaca+lag_lag60_lpsuhu_seed6_x_scaler.pkl",
+    "y_scaler_file": "K02_k3_w32_target-difference_win28_h30_lr0.01_dr0.3_d0_fharga+cuaca+lag_lag60_lpsuhu_seed6_y_scaler.pkl"
+  },
+  {
+    "id_wilayah": 32,
+    "id_komoditas": 3,
+    "id_model": 3,
+    "nama_model": "GRU",
+    "id_evaluasi": 72,
+    "window": 28,
+    "features": [
+      "harga",
+      "suhu",
+      "kelembapan",
+      "curah_hujan",
+      "suhu_lag60"
+    ],
+    "lag_days": [
+      60
+    ],
+    "lag_param": [
+      "suhu"
+    ],
+    "target_mode": "difference",
+    "horizon": 30,
+    "model_file": "K03_k3_w32_target-difference_win28_h30_lr0.01_dr0.3_d0_fharga+cuaca+lag_lag60_lpsuhu_seed42.keras",
+    "x_scaler_file": "K03_k3_w32_target-difference_win28_h30_lr0.01_dr0.3_d0_fharga+cuaca+lag_lag60_lpsuhu_seed42_x_scaler.pkl",
+    "y_scaler_file": "K03_k3_w32_target-difference_win28_h30_lr0.01_dr0.3_d0_fharga+cuaca+lag_lag60_lpsuhu_seed42_y_scaler.pkl"
+  },
+  {
+    "id_wilayah": 32,
+    "id_komoditas": 3,
+    "id_model": 1,
+    "nama_model": "LSTM",
+    "id_evaluasi": 73,
+    "window": 28,
+    "features": [
+      "harga",
+      "suhu",
+      "kelembapan",
+      "curah_hujan",
+      "suhu_lag60"
+    ],
+    "lag_days": [
+      60
+    ],
+    "lag_param": [
+      "suhu"
+    ],
+    "target_mode": "difference",
+    "horizon": 30,
+    "model_file": "K01_k3_w32_target-difference_win28_h30_lr0.01_dr0.3_d0_fharga+cuaca+lag_lag60_lpsuhu_seed6.keras",
+    "x_scaler_file": "K01_k3_w32_target-difference_win28_h30_lr0.01_dr0.3_d0_fharga+cuaca+lag_lag60_lpsuhu_seed6_x_scaler.pkl",
+    "y_scaler_file": "K01_k3_w32_target-difference_win28_h30_lr0.01_dr0.3_d0_fharga+cuaca+lag_lag60_lpsuhu_seed6_y_scaler.pkl"
+  },
+  {
+    "id_wilayah": 37,
+    "id_komoditas": 1,
+    "id_model": 2,
+    "nama_model": "BiLSTM",
+    "id_evaluasi": 74,
+    "window": 28,
+    "features": [
+      "harga",
+      "is_ramadan",
+      "pre_eid",
+      "is_adha",
+      "is_nataru",
+      "suhu_lag60"
+    ],
+    "lag_days": [
+      60
+    ],
+    "lag_param": [
+      "suhu"
+    ],
+    "target_mode": "difference",
+    "horizon": 30,
+    "model_file": "K02_k1_w37_target-difference_win28_h30_lr0.01_dr0.3_d0_fharga+kalender+lag_lag60_lpsuhu_seed24.keras",
+    "x_scaler_file": "K02_k1_w37_target-difference_win28_h30_lr0.01_dr0.3_d0_fharga+kalender+lag_lag60_lpsuhu_seed24_x_scaler.pkl",
+    "y_scaler_file": "K02_k1_w37_target-difference_win28_h30_lr0.01_dr0.3_d0_fharga+kalender+lag_lag60_lpsuhu_seed24_y_scaler.pkl"
+  },
+  {
+    "id_wilayah": 37,
+    "id_komoditas": 1,
+    "id_model": 3,
+    "nama_model": "GRU",
+    "id_evaluasi": 75,
+    "window": 28,
+    "features": [
+      "harga",
+      "is_ramadan",
+      "pre_eid",
+      "is_adha",
+      "is_nataru",
+      "suhu_lag60"
+    ],
+    "lag_days": [
+      60
+    ],
+    "lag_param": [
+      "suhu"
+    ],
+    "target_mode": "difference",
+    "horizon": 30,
+    "model_file": "K03_k1_w37_target-difference_win28_h30_lr0.01_dr0.3_d0_fharga+kalender+lag_lag60_lpsuhu_seed38.keras",
+    "x_scaler_file": "K03_k1_w37_target-difference_win28_h30_lr0.01_dr0.3_d0_fharga+kalender+lag_lag60_lpsuhu_seed38_x_scaler.pkl",
+    "y_scaler_file": "K03_k1_w37_target-difference_win28_h30_lr0.01_dr0.3_d0_fharga+kalender+lag_lag60_lpsuhu_seed38_y_scaler.pkl"
+  },
+  {
+    "id_wilayah": 37,
+    "id_komoditas": 1,
+    "id_model": 1,
+    "nama_model": "LSTM",
+    "id_evaluasi": 76,
+    "window": 28,
+    "features": [
+      "harga",
+      "is_ramadan",
+      "pre_eid",
+      "is_adha",
+      "is_nataru",
+      "suhu_lag60"
+    ],
+    "lag_days": [
+      60
+    ],
+    "lag_param": [
+      "suhu"
+    ],
+    "target_mode": "difference",
+    "horizon": 30,
+    "model_file": "K01_k1_w37_target-difference_win28_h30_lr0.01_dr0.3_d0_fharga+kalender+lag_lag60_lpsuhu_seed24.keras",
+    "x_scaler_file": "K01_k1_w37_target-difference_win28_h30_lr0.01_dr0.3_d0_fharga+kalender+lag_lag60_lpsuhu_seed24_x_scaler.pkl",
+    "y_scaler_file": "K01_k1_w37_target-difference_win28_h30_lr0.01_dr0.3_d0_fharga+kalender+lag_lag60_lpsuhu_seed24_y_scaler.pkl"
+  },
+  {
+    "id_wilayah": 37,
+    "id_komoditas": 2,
+    "id_model": 2,
+    "nama_model": "BiLSTM",
+    "id_evaluasi": 77,
+    "window": 28,
+    "features": [
+      "harga",
+      "is_ramadan",
+      "pre_eid",
+      "is_adha",
+      "is_nataru",
+      "suhu_lag28"
+    ],
+    "lag_days": [
+      28
+    ],
+    "lag_param": [
+      "suhu"
+    ],
+    "target_mode": "difference",
+    "horizon": 30,
+    "model_file": "K02_k2_w37_target-difference_win28_h30_lr0.01_dr0.3_d0_fharga+kalender+lag_lag28_lpsuhu_seed38.keras",
+    "x_scaler_file": "K02_k2_w37_target-difference_win28_h30_lr0.01_dr0.3_d0_fharga+kalender+lag_lag28_lpsuhu_seed38_x_scaler.pkl",
+    "y_scaler_file": "K02_k2_w37_target-difference_win28_h30_lr0.01_dr0.3_d0_fharga+kalender+lag_lag28_lpsuhu_seed38_y_scaler.pkl"
+  },
+  {
+    "id_wilayah": 37,
+    "id_komoditas": 2,
+    "id_model": 3,
+    "nama_model": "GRU",
+    "id_evaluasi": 78,
+    "window": 28,
+    "features": [
+      "harga",
+      "is_ramadan",
+      "pre_eid",
+      "is_adha",
+      "is_nataru",
+      "suhu_lag28"
+    ],
+    "lag_days": [
+      28
+    ],
+    "lag_param": [
+      "suhu"
+    ],
+    "target_mode": "difference",
+    "horizon": 30,
+    "model_file": "K03_k2_w37_target-difference_win28_h30_lr0.01_dr0.3_d0_fharga+kalender+lag_lag28_lpsuhu_seed10.keras",
+    "x_scaler_file": "K03_k2_w37_target-difference_win28_h30_lr0.01_dr0.3_d0_fharga+kalender+lag_lag28_lpsuhu_seed10_x_scaler.pkl",
+    "y_scaler_file": "K03_k2_w37_target-difference_win28_h30_lr0.01_dr0.3_d0_fharga+kalender+lag_lag28_lpsuhu_seed10_y_scaler.pkl"
+  },
+  {
+    "id_wilayah": 37,
+    "id_komoditas": 2,
+    "id_model": 1,
+    "nama_model": "LSTM",
+    "id_evaluasi": 79,
+    "window": 28,
+    "features": [
+      "harga",
+      "is_ramadan",
+      "pre_eid",
+      "is_adha",
+      "is_nataru",
+      "suhu_lag28"
+    ],
+    "lag_days": [
+      28
+    ],
+    "lag_param": [
+      "suhu"
+    ],
+    "target_mode": "difference",
+    "horizon": 30,
+    "model_file": "K01_k2_w37_target-difference_win28_h30_lr0.01_dr0.3_d0_fharga+kalender+lag_lag28_lpsuhu_seed10.keras",
+    "x_scaler_file": "K01_k2_w37_target-difference_win28_h30_lr0.01_dr0.3_d0_fharga+kalender+lag_lag28_lpsuhu_seed10_x_scaler.pkl",
+    "y_scaler_file": "K01_k2_w37_target-difference_win28_h30_lr0.01_dr0.3_d0_fharga+kalender+lag_lag28_lpsuhu_seed10_y_scaler.pkl"
+  },
+  {
+    "id_wilayah": 37,
+    "id_komoditas": 3,
+    "id_model": 2,
+    "nama_model": "BiLSTM",
+    "id_evaluasi": 80,
+    "window": 28,
+    "features": [
+      "harga",
+      "suhu",
+      "kelembapan",
+      "curah_hujan",
+      "suhu_lag60"
+    ],
+    "lag_days": [
+      60
+    ],
+    "lag_param": [
+      "suhu"
+    ],
+    "target_mode": "difference",
+    "horizon": 30,
+    "model_file": "K02_k3_w37_target-difference_win28_h30_lr0.01_dr0.3_d0_fharga+cuaca+lag_lag60_lpsuhu_seed42.keras",
+    "x_scaler_file": "K02_k3_w37_target-difference_win28_h30_lr0.01_dr0.3_d0_fharga+cuaca+lag_lag60_lpsuhu_seed42_x_scaler.pkl",
+    "y_scaler_file": "K02_k3_w37_target-difference_win28_h30_lr0.01_dr0.3_d0_fharga+cuaca+lag_lag60_lpsuhu_seed42_y_scaler.pkl"
+  },
+  {
+    "id_wilayah": 37,
+    "id_komoditas": 3,
+    "id_model": 3,
+    "nama_model": "GRU",
+    "id_evaluasi": 81,
+    "window": 28,
+    "features": [
+      "harga",
+      "suhu",
+      "kelembapan",
+      "curah_hujan",
+      "suhu_lag60"
+    ],
+    "lag_days": [
+      60
+    ],
+    "lag_param": [
+      "suhu"
+    ],
+    "target_mode": "difference",
+    "horizon": 30,
+    "model_file": "K03_k3_w37_target-difference_win28_h30_lr0.01_dr0.3_d0_fharga+cuaca+lag_lag60_lpsuhu_seed24.keras",
+    "x_scaler_file": "K03_k3_w37_target-difference_win28_h30_lr0.01_dr0.3_d0_fharga+cuaca+lag_lag60_lpsuhu_seed24_x_scaler.pkl",
+    "y_scaler_file": "K03_k3_w37_target-difference_win28_h30_lr0.01_dr0.3_d0_fharga+cuaca+lag_lag60_lpsuhu_seed24_y_scaler.pkl"
+  },
+  {
+    "id_wilayah": 37,
+    "id_komoditas": 3,
+    "id_model": 1,
+    "nama_model": "LSTM",
+    "id_evaluasi": 82,
+    "window": 28,
+    "features": [
+      "harga",
+      "suhu",
+      "kelembapan",
+      "curah_hujan",
+      "suhu_lag60"
+    ],
+    "lag_days": [
+      60
+    ],
+    "lag_param": [
+      "suhu"
+    ],
+    "target_mode": "difference",
+    "horizon": 30,
+    "model_file": "K01_k3_w37_target-difference_win28_h30_lr0.01_dr0.3_d0_fharga+cuaca+lag_lag60_lpsuhu_seed24.keras",
+    "x_scaler_file": "K01_k3_w37_target-difference_win28_h30_lr0.01_dr0.3_d0_fharga+cuaca+lag_lag60_lpsuhu_seed24_x_scaler.pkl",
+    "y_scaler_file": "K01_k3_w37_target-difference_win28_h30_lr0.01_dr0.3_d0_fharga+cuaca+lag_lag60_lpsuhu_seed24_y_scaler.pkl"
+  }
+]

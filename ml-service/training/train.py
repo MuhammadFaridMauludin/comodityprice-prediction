@@ -53,11 +53,18 @@ FITUR = {
         "kelembapan",
         "curah_hujan",
     ],
+    "harga+kalender+lag": [
+        "harga",
+        "is_ramadan",
+        "pre_eid",
+        "is_adha",
+        "is_nataru",
+    ],
     "semua+lag": None,
 }
 
 # BARU: mode fitur yang memakai lag cuaca
-FITUR_LAG = {"harga+cuaca+lag", "semua+lag"}
+FITUR_LAG = {"harga+cuaca+lag", "harga+kalender+lag", "semua+lag"}
 
 # Samakan dengan nilai status yang dikenali <x-admin.badge> dan
 # STATUS_OK di ModelController (Laravel).

@@ -1,4 +1,5 @@
 import os
+import socket
 import sys
 import time
 from datetime import date, datetime, timedelta
@@ -6,7 +7,31 @@ from datetime import date, datetime, timedelta
 import mysql.connector
 import pandas as pd
 import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
+import urllib3.util.connection
 from dotenv import load_dotenv
+
+# Paksa IPv4 agar tidak macet di rute IPv6 yang bermasalah pada ISP lokal
+urllib3.util.connection.allowed_gai_family = lambda: socket.AF_INET
+
+def _buat_session():
+    s = requests.Session()
+    retry = Retry(
+        total=4,
+        connect=4,
+        read=3,
+        status=3,
+        backoff_factor=1.5,
+        status_forcelist=(429, 500, 502, 503, 504),
+        allowed_methods=("GET",),
+    )
+    adapter = HTTPAdapter(max_retries=retry)
+    s.mount("https://", adapter)
+    s.mount("http://", adapter)
+    return s
+
+HTTP_SESSION = _buat_session()
 
 # KONFIGURASI
 
@@ -101,7 +126,7 @@ def ambil_data_cuaca(latitude, longitude, tgl_mulai, tgl_akhir):
         "timezone": "Asia/Jakarta",
     }
 
-    response = requests.get(API_URL, params=params, timeout=120)
+    response = HTTP_SESSION.get(API_URL, params=params, timeout=(10, 45))
     response.raise_for_status()
     data = response.json()
 
