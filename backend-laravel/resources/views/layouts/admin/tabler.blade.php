@@ -41,7 +41,7 @@
 
     <script src="{{ asset('tabler/dist/js/demo-theme.min.js?1692870487') }}"></script>
     <link href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3/dist/tabler-icons.min.css" rel="stylesheet" />
-    <link href="{{ asset('css/admin.css') }}" rel="stylesheet" />
+    <link href="{{ asset('css/admin.css') }}?v={{ filemtime(public_path('css/admin.css')) }}" rel="stylesheet" />
     <div class="page">
         <!-- Sidebar -->
         @include('layouts.admin.sidebar')

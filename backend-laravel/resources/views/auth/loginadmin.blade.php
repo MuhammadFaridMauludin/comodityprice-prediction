@@ -11,7 +11,7 @@
     <link href="{{ asset('tabler/dist/css/tabler-payments.min.css?1692870487') }}" rel="stylesheet" />
     <link href="{{ asset('tabler/dist/css/tabler-vendors.min.css?1692870487') }}" rel="stylesheet" />
     <link href="{{ asset('tabler/dist/css/demo.min.css?1692870487') }}" rel="stylesheet" />
-    <link href="{{ asset('css/admin.css') }}" rel="stylesheet" />
+    <link href="{{ asset('css/admin.css') }}?v={{ filemtime(public_path('css/admin.css')) }}" rel="stylesheet" />
     <style>
         @import url('https://rsms.me/inter/inter.css');
 
@@ -44,7 +44,7 @@
                     <div class="container-tight">
                         <div class="text-center mb-4">
                             <a href="{{ route('login') }}" class="navbar-brand navbar-brand-autodark d-inline-flex align-items-center gap-2 text-decoration-none">
-                                <img src="{{ asset('images/logo-sitara.png') }}" height="40" alt="Sitara">
+                                <img src="{{ asset('images/logo-sitara.png') }}?v={{ filemtime(public_path('images/logo-sitara.png')) }}" height="40" alt="Sitara">
                                 <span class="fw-bold fs-2" style="color: #15803d; letter-spacing: -0.02em;">Sitara</span>
                             </a>
                         </div>
